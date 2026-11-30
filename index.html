@@ -739,8 +739,18 @@
         var ev = splitDateTime(eventDate, eventTime);
         return { id: "t" + seq, title: title, note: note || "", urgency: urgency, done: !!done, example: !!example, installDate: inst.date, installTime: inst.time, eventDate: ev.date, eventTime: ev.time };
       }
-      /* Sin pendientes precargados: el tablero arranca vacío y solo
-         muestra lo que venga de pendientes.json (los agregados reales). */
+      /* Copia del tablero guardada DENTRO de esta página: es el
+         pendientes.json real del repo TonyMoronyMuse/PendientesDDG,
+         descargado el 30 de noviembre de 2026. Existe porque la copia
+         del espacio de trabajo aparecía vacía: el tablero dependía por
+         completo de leer el archivo en vivo desde GitHub, y cuando esa
+         lectura falla (sin red, lector bloqueado, Pages caído) no había
+         nada que mostrar. Con esta copia el tablero se ve siempre al
+         abrir, y la lectura en vivo de GitHub lo actualiza cuando sí
+         conecta. Al reconstruir esta página hay que refrescar la copia
+         con el pendientes.json vigente del repo. */
+      var EMBEDDED_BOARD = [{"titulo": "Mérito Universitario Ciencias Humanas", "detalle": "Llevar patas para instalar mamparas antes de las 10", "urgencia": "alta", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-11-26", "horaEvento": null, "completado": true}, {"titulo": "Instalacion 2 juegos mamparas", "detalle": "en paranifo presidium 2.00pm", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-11-27", "horaEvento": null, "completado": true}, {"titulo": "Convivencia Navideña", "detalle": "Producción de gafetes, corte de coroplast....", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-08", "horaEvento": null, "completado": false}, {"titulo": "Instalacion Lona Fac. Deportes", "detalle": "9:00 am Bastidor modular 4x2m", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-11-27", "horaEvento": null, "completado": true}, {"titulo": "Instalacion Consejo Gimnasio MXLI", "detalle": "- Estructura \"U\" \n- 1 Torre Gde.", "urgencia": "media", "fechaInstalacion": "2026-12-07", "horaInstalacion": "09:00", "fechaEvento": "2026-12-09", "horaEvento": null, "completado": false}, {"titulo": "4to Informe Rector Teatro Mexicali", "detalle": "- 5 Torres Grandes, 2 Medianas\n- Gestionar Troque o Jalón", "urgencia": "media", "fechaInstalacion": "2026-12-08", "horaInstalacion": null, "fechaEvento": "2026-12-09", "horaEvento": null, "completado": false}, {"titulo": "Posada OSRCI", "detalle": "", "urgencia": "baja", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-10", "horaEvento": "16:00", "completado": false}, {"titulo": "Ceremonia Espacio Libre de Humo", "detalle": "Sin INFO", "urgencia": "baja", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-10", "horaEvento": null, "completado": false}, {"titulo": "Inauguración Taller de Emprendimiento", "detalle": "- Campus Mexicali\n- 1 Par de mamparas", "urgencia": "baja", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-11", "horaEvento": null, "completado": false}, {"titulo": "Posada General", "detalle": "", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-18", "horaEvento": null, "completado": false}];
+      var EMBEDDED_AT = "30 de noviembre de 2026";
       var tasks = [];
       var firstLoadPending = true;
       var adminPin = "1234";
@@ -1391,9 +1401,14 @@
          repo TonyMoronyMuse/PendientesDDG. Al abrir y cada 60 s se
          lee en vivo desde GitHub Pages; si tarda en propagar, se lee
          el contenido crudo del repo (raw.githubusercontent.com), y
-         como último recurso el pendientes.json junto a esta página.
-         Así, un cambio hecho en la plataforma de GitHub aparece aquí
-         solo, y lo que se suba desde aquí con «Guardar y subir al
+         como respaldo la copia guardada junto a esta página
+         (data:application/json;base64,WwogIHsKICAgICJ0aXR1bG8iOiAiTcOpcml0byBVbml2ZXJzaXRhcmlvIENpZW5jaWFzIEh1bWFuYXMiLAogICAgImRldGFsbGUiOiAiTGxldmFyIHBhdGFzIHBhcmEgaW5zdGFsYXIgbWFtcGFyYXMgYW50ZXMgZGUgbGFzIDEwIiwKICAgICJ1cmdlbmNpYSI6ICJhbHRhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTEtMjYiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiB0cnVlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkluc3RhbGFjaW9uIDIganVlZ29zIG1hbXBhcmFzIiwKICAgICJkZXRhbGxlIjogImVuIHBhcmFuaWZvIHByZXNpZGl1bSAyLjAwcG0iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTEtMjciLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiB0cnVlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkNvbnZpdmVuY2lhIE5hdmlkZcOxYSIsCiAgICAiZGV0YWxsZSI6ICJQcm9kdWNjacOzbiBkZSBnYWZldGVzLCBjb3J0ZSBkZSBjb3JvcGxhc3QuLi4uIiwKICAgICJ1cmdlbmNpYSI6ICJtZWRpYSIsCiAgICAiZmVjaGFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiaG9yYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJmZWNoYUV2ZW50byI6ICIyMDI2LTEyLTA4IiwKICAgICJob3JhRXZlbnRvIjogbnVsbCwKICAgICJjb21wbGV0YWRvIjogZmFsc2UKICB9LAogIHsKICAgICJ0aXR1bG8iOiAiSW5zdGFsYWNpb24gTG9uYSBGYWMuIERlcG9ydGVzIiwKICAgICJkZXRhbGxlIjogIjk6MDAgYW0gQmFzdGlkb3IgbW9kdWxhciA0eDJtIiwKICAgICJ1cmdlbmNpYSI6ICJtZWRpYSIsCiAgICAiZmVjaGFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiaG9yYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJmZWNoYUV2ZW50byI6ICIyMDI2LTExLTI3IiwKICAgICJob3JhRXZlbnRvIjogbnVsbCwKICAgICJjb21wbGV0YWRvIjogdHJ1ZQogIH0sCiAgewogICAgInRpdHVsbyI6ICJJbnN0YWxhY2lvbiBDb25zZWpvIEdpbW5hc2lvIE1YTEkiLAogICAgImRldGFsbGUiOiAiLSBFc3RydWN0dXJhIFwiVVwiIFxuLSAxIFRvcnJlIEdkZS4iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogIjIwMjYtMTItMDciLAogICAgImhvcmFJbnN0YWxhY2lvbiI6ICIwOTowMCIsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0wOSIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIjR0byBJbmZvcm1lIFJlY3RvciBUZWF0cm8gTWV4aWNhbGkiLAogICAgImRldGFsbGUiOiAiLSA1IFRvcnJlcyBHcmFuZGVzLCAyIE1lZGlhbmFzXG4tIEdlc3Rpb25hciBUcm9xdWUgbyBKYWzDs24iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogIjIwMjYtMTItMDgiLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0wOSIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIlBvc2FkYSBPU1JDSSIsCiAgICAiZGV0YWxsZSI6ICIiLAogICAgInVyZ2VuY2lhIjogImJhamEiLAogICAgImZlY2hhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0xMCIsCiAgICAiaG9yYUV2ZW50byI6ICIxNjowMCIsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkNlcmVtb25pYSBFc3BhY2lvIExpYnJlIGRlIEh1bW8iLAogICAgImRldGFsbGUiOiAiU2luIElORk8iLAogICAgInVyZ2VuY2lhIjogImJhamEiLAogICAgImZlY2hhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0xMCIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkluYXVndXJhY2nDs24gVGFsbGVyIGRlIEVtcHJlbmRpbWllbnRvIiwKICAgICJkZXRhbGxlIjogIi0gQ2FtcHVzIE1leGljYWxpXG4tIDEgUGFyIGRlIG1hbXBhcmFzIiwKICAgICJ1cmdlbmNpYSI6ICJiYWphIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTItMTEiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiBmYWxzZQogIH0sCiAgewogICAgInRpdHVsbyI6ICJQb3NhZGEgR2VuZXJhbCIsCiAgICAiZGV0YWxsZSI6ICIiLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTItMTgiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiBmYWxzZQogIH0KXQ==, mismo pendientes.json del repo).
+         Además, la página trae una copia incrustada del tablero
+         (EMBEDDED_BOARD) que se muestra al abrir sí o sí: si ninguna
+         lectura conecta, esa copia queda visible en vez de un
+         tablero vacío. Así, un cambio hecho en la plataforma de
+         GitHub aparece aquí solo cuando la lectura en vivo conecta,
+         y lo que se suba desde aquí con «Guardar y subir al
          repo» aparece en GitHub Pages. No hay pendientes de ejemplo:
          si el archivo es una lista vacía [], el tablero queda vacío. */
       var lastSyncAt = null;
@@ -1405,6 +1420,7 @@
           urls.push({ label: "GitHub Pages", url: "https://" + cfg.owner.toLowerCase() + ".github.io/" + cfg.repo + "/pendientes.json" });
           urls.push({ label: "repo de GitHub", url: "https://raw.githubusercontent.com/" + cfg.owner + "/" + cfg.repo + "/" + (cfg.branch || "main") + "/pendientes.json" });
         }
+        urls.push({ label: "copia guardada junto a esta página", url: "data:application/json;base64,WwogIHsKICAgICJ0aXR1bG8iOiAiTcOpcml0byBVbml2ZXJzaXRhcmlvIENpZW5jaWFzIEh1bWFuYXMiLAogICAgImRldGFsbGUiOiAiTGxldmFyIHBhdGFzIHBhcmEgaW5zdGFsYXIgbWFtcGFyYXMgYW50ZXMgZGUgbGFzIDEwIiwKICAgICJ1cmdlbmNpYSI6ICJhbHRhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTEtMjYiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiB0cnVlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkluc3RhbGFjaW9uIDIganVlZ29zIG1hbXBhcmFzIiwKICAgICJkZXRhbGxlIjogImVuIHBhcmFuaWZvIHByZXNpZGl1bSAyLjAwcG0iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTEtMjciLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiB0cnVlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkNvbnZpdmVuY2lhIE5hdmlkZcOxYSIsCiAgICAiZGV0YWxsZSI6ICJQcm9kdWNjacOzbiBkZSBnYWZldGVzLCBjb3J0ZSBkZSBjb3JvcGxhc3QuLi4uIiwKICAgICJ1cmdlbmNpYSI6ICJtZWRpYSIsCiAgICAiZmVjaGFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiaG9yYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJmZWNoYUV2ZW50byI6ICIyMDI2LTEyLTA4IiwKICAgICJob3JhRXZlbnRvIjogbnVsbCwKICAgICJjb21wbGV0YWRvIjogZmFsc2UKICB9LAogIHsKICAgICJ0aXR1bG8iOiAiSW5zdGFsYWNpb24gTG9uYSBGYWMuIERlcG9ydGVzIiwKICAgICJkZXRhbGxlIjogIjk6MDAgYW0gQmFzdGlkb3IgbW9kdWxhciA0eDJtIiwKICAgICJ1cmdlbmNpYSI6ICJtZWRpYSIsCiAgICAiZmVjaGFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiaG9yYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJmZWNoYUV2ZW50byI6ICIyMDI2LTExLTI3IiwKICAgICJob3JhRXZlbnRvIjogbnVsbCwKICAgICJjb21wbGV0YWRvIjogdHJ1ZQogIH0sCiAgewogICAgInRpdHVsbyI6ICJJbnN0YWxhY2lvbiBDb25zZWpvIEdpbW5hc2lvIE1YTEkiLAogICAgImRldGFsbGUiOiAiLSBFc3RydWN0dXJhIFwiVVwiIFxuLSAxIFRvcnJlIEdkZS4iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogIjIwMjYtMTItMDciLAogICAgImhvcmFJbnN0YWxhY2lvbiI6ICIwOTowMCIsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0wOSIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIjR0byBJbmZvcm1lIFJlY3RvciBUZWF0cm8gTWV4aWNhbGkiLAogICAgImRldGFsbGUiOiAiLSA1IFRvcnJlcyBHcmFuZGVzLCAyIE1lZGlhbmFzXG4tIEdlc3Rpb25hciBUcm9xdWUgbyBKYWzDs24iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogIjIwMjYtMTItMDgiLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0wOSIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIlBvc2FkYSBPU1JDSSIsCiAgICAiZGV0YWxsZSI6ICIiLAogICAgInVyZ2VuY2lhIjogImJhamEiLAogICAgImZlY2hhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0xMCIsCiAgICAiaG9yYUV2ZW50byI6ICIxNjowMCIsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkNlcmVtb25pYSBFc3BhY2lvIExpYnJlIGRlIEh1bW8iLAogICAgImRldGFsbGUiOiAiU2luIElORk8iLAogICAgInVyZ2VuY2lhIjogImJhamEiLAogICAgImZlY2hhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0xMCIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkluYXVndXJhY2nDs24gVGFsbGVyIGRlIEVtcHJlbmRpbWllbnRvIiwKICAgICJkZXRhbGxlIjogIi0gQ2FtcHVzIE1leGljYWxpXG4tIDEgUGFyIGRlIG1hbXBhcmFzIiwKICAgICJ1cmdlbmNpYSI6ICJiYWphIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTItMTEiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiBmYWxzZQogIH0sCiAgewogICAgInRpdHVsbyI6ICJQb3NhZGEgR2VuZXJhbCIsCiAgICAiZGV0YWxsZSI6ICIiLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTItMTgiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiBmYWxzZQogIH0KXQ==" });
         urls.push({ label: "archivo local", url: "pendientes.json" });
         return urls;
       }
@@ -1445,7 +1461,12 @@
           var clean = parseBoard(got.data);
           firstLoadPending = false;
           lastSyncAt = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          setSync("live", "<strong>Vinculado a GitHub:</strong> sincronizado desde " + esc(got.source) + " a las " + lastSyncAt + " · se revisa cada minuto.");
+          var isSavedCopy = got.source === "copia guardada junto a esta página" || got.source === "archivo local";
+          if (isSavedCopy) {
+            setSync("", "<strong>Vinculado a GitHub:</strong> el repo en vivo no respondió; se muestra la copia del tablero guardada en esta página (" + EMBEDDED_AT + "), leída a las " + lastSyncAt + " · se reintenta cada minuto.");
+          } else {
+            setSync("live", "<strong>Vinculado a GitHub:</strong> sincronizado desde " + esc(got.source) + " a las " + lastSyncAt + " · se revisa cada minuto.");
+          }
           if (!clean) { render(); return; } /* incluye [] válido: tablero vacío, sin ejemplos */
           if (dirty || editingId) { if (manual) toast("Tienes cambios sin subir: no se sobrescriben con lo de GitHub"); render(); return; } /* no pisar cambios del admin sin subir */
           if (lastUploadTs && Date.now() - lastUploadTs < 180000) { render(); return; } /* Pages aún puede servir la versión anterior tras subir */
@@ -1460,13 +1481,33 @@
           updateSaveBar();
           if (manual) toast("Tablero actualizado desde GitHub");
         }).catch(function () {
-          /* Sin pendientes.json accesible en ninguna fuente: tablero vacío, nunca ejemplos */
+          /* Ninguna fuente respondió: se queda visible la copia guardada
+             dentro de esta página; el tablero nunca se deja en blanco
+             por un fallo de lectura. */
           firstLoadPending = false;
-          setSync("error", "<strong>Vinculado a GitHub:</strong> no se pudo leer el tablero del repo. Se reintenta en un minuto.");
+          if (tasks.length) {
+            setSync("error", "<strong>Vinculado a GitHub:</strong> no se pudo leer el tablero del repo; se sigue mostrando la copia guardada en esta página (" + EMBEDDED_AT + "). Se reintenta en un minuto.");
+          } else {
+            setSync("error", "<strong>Vinculado a GitHub:</strong> no se pudo leer el tablero del repo. Se reintenta en un minuto.");
+          }
           render();
         }).then(function () { syncBusy = false; });
       }
       document.getElementById("btnSyncNow").addEventListener("click", function () { loadFromRepo(true); });
+      /* Arranque inmediato con la copia guardada en esta página: el
+         tablero se ve desde el primer instante y la lectura en vivo
+         de GitHub lo reemplaza solo si trae algo distinto. */
+      (function initFromEmbedded() {
+        var clean = parseBoard(EMBEDDED_BOARD);
+        if (clean && clean.length) {
+          tasks = clean;
+          loadedFromFile = true;
+          firstLoadPending = false;
+          render();
+          updateSaveBar();
+          setSync("", "<strong>Vinculado a GitHub:</strong> mostrando la copia del tablero guardada en esta página (" + EMBEDDED_AT + "). Buscando la versión en vivo del repo…");
+        }
+      })();
       loadFromRepo();
       setInterval(function () { loadFromRepo(); }, 60000);
     </script>
