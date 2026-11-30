@@ -280,10 +280,13 @@
       .panel h2 { margin: 0 0 14px; font-size: 1.12rem; font-weight: 800; }
       .field { margin-bottom: 14px; }
       .field label { display: block; font-weight: 700; font-size: .9rem; margin-bottom: 6px; }
-      .field input[type="text"], .field input[type="date"], .field input[type="datetime-local"], .field input[type="password"], .field textarea {
+      .field input[type="text"], .field input[type="date"], .field input[type="time"], .field input[type="datetime-local"], .field input[type="password"], .field textarea {
         width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
         background: var(--bg-panel); padding: 11px 12px; min-height: 46px;
       }
+      .dt-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
+      .dt-grid .subfield label { font-size: .82rem; color: var(--ink-2); margin-bottom: 4px; }
+      .dt-hint { margin: 6px 0 0; color: var(--ink-3); font-size: .84rem; font-weight: 600; }
       .field input.missing { border-color: var(--alta); background: var(--alta-bg); }
       .gh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .gh-grid .field { margin-bottom: 10px; }
@@ -504,12 +507,32 @@
                   </div>
                 </div>
                 <div class="field">
-                  <label for="fInstall">Fecha y hora de instalación <span style="color:var(--ink-3);font-weight:600">(opcional)</span></label>
-                  <input type="datetime-local" id="fInstall" />
+                  <label>Instalación <span style="color:var(--ink-3);font-weight:600">(opcional)</span></label>
+                  <div class="dt-grid">
+                    <div class="subfield">
+                      <label for="fInstallDate">Fecha de instalación</label>
+                      <input type="date" id="fInstallDate" />
+                    </div>
+                    <div class="subfield">
+                      <label for="fInstallTime">Hora de instalación</label>
+                      <input type="time" id="fInstallTime" />
+                    </div>
+                  </div>
+                  <p class="dt-hint">Puedes poner solo la fecha y dejar la hora vacía.</p>
                 </div>
                 <div class="field">
-                  <label for="fEvent">Fecha y hora del evento <span style="color:var(--ink-3);font-weight:600">(opcional)</span></label>
-                  <input type="datetime-local" id="fEvent" />
+                  <label>Evento <span style="color:var(--ink-3);font-weight:600">(opcional)</span></label>
+                  <div class="dt-grid">
+                    <div class="subfield">
+                      <label for="fEventDate">Fecha del evento</label>
+                      <input type="date" id="fEventDate" />
+                    </div>
+                    <div class="subfield">
+                      <label for="fEventTime">Hora del evento</label>
+                      <input type="time" id="fEventTime" />
+                    </div>
+                  </div>
+                  <p class="dt-hint">Puedes poner solo la fecha y dejar la hora vacía.</p>
                 </div>
                 <div class="field">
                   <label for="fDue">Fecha límite <span style="color:var(--ink-3);font-weight:600">(opcional)</span></label>
@@ -651,17 +674,36 @@
         var d = parseISO(iso); if (!d) return "";
         return DIAS[d.getDay()] + " " + d.getDate() + " " + MESES[d.getMonth()] + " " + d.getFullYear();
       }
-      /* Fecha y hora (instalación / evento): valor de datetime-local
-         «YYYY-MM-DDTHH:MM», siempre opcional. */
-      function isDateTimeStr(s) {
-        return typeof s === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s);
+      /* Fecha y hora de instalación / evento: campos SEPARADOS y
+         siempre opcionales. La fecha es «YYYY-MM-DD» y la hora
+         «HH:MM»; se puede guardar solo la fecha sin hora específica.
+         Compatibilidad: valores viejos combinados «YYYY-MM-DDTHH:MM»
+         (fechaInstalacion / fechaEvento de versiones anteriores) se
+         separan al leerlos. */
+      function isDateStr(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+      function isTimeStr(s) { return typeof s === "string" && /^\d{2}:\d{2}/.test(s); }
+      function cleanDate(s) { return isDateStr(s) ? s : null; }
+      function cleanTime(s) { return isTimeStr(s) ? s.slice(0, 5) : null; }
+      /* Separa un valor guardado en {date, time}: acepta el formato
+         nuevo (fecha y hora en campos distintos) y el viejo combinado. */
+      function splitDateTime(dateVal, timeVal) {
+        var date = null, time = cleanTime(timeVal);
+        if (typeof dateVal === "string" && dateVal.indexOf("T") > 0) {
+          date = cleanDate(dateVal.slice(0, 10));
+          if (!time) time = cleanTime(dateVal.slice(11, 16));
+        } else {
+          date = cleanDate(dateVal);
+        }
+        return { date: date, time: time };
       }
-      function cleanDateTime(s) { return isDateTimeStr(s) ? s.slice(0, 16) : null; }
-      function fmtDateTime(s) {
-        if (!isDateTimeStr(s)) return "";
-        var d = parseISO(s.slice(0, 10)); if (!d) return "";
-        return DIAS[d.getDay()] + " " + d.getDate() + " " + MESES[d.getMonth()] + " " + d.getFullYear() + " · " + s.slice(11, 16);
+      /* Muestra fecha sola si no hay hora; fecha + hora si hay ambas. */
+      function fmtDateTime(dateStr, timeStr) {
+        if (!isDateStr(dateStr)) return timeStr ? timeStr : "";
+        var d = parseISO(dateStr); if (!d) return "";
+        var base = DIAS[d.getDay()] + " " + d.getDate() + " " + MESES[d.getMonth()] + " " + d.getFullYear();
+        return isTimeStr(timeStr) ? base + " · " + timeStr.slice(0, 5) : base;
       }
+      function hasSched(t) { return !!(t.installDate || t.installTime || t.eventDate || t.eventTime); }
       function dueInfo(iso) {
         if (!iso) return { label: "Sin fecha límite", cls: "", days: null };
         var diff = Math.round((parseISO(iso) - startOfToday()) / DAY);
@@ -680,9 +722,11 @@
       var URG = { alta: 0, media: 1, baja: 2 };
       var URG_LABEL = { alta: "Alta", media: "Media", baja: "Baja" };
       var seq = 0;
-      function mk(title, note, urgency, due, done, example, installAt, eventAt) {
+      function mk(title, note, urgency, due, done, example, installDate, installTime, eventDate, eventTime) {
         seq += 1;
-        return { id: "t" + seq, title: title, note: note || "", urgency: urgency, due: due || null, done: !!done, example: !!example, installAt: cleanDateTime(installAt), eventAt: cleanDateTime(eventAt) };
+        var inst = splitDateTime(installDate, installTime);
+        var ev = splitDateTime(eventDate, eventTime);
+        return { id: "t" + seq, title: title, note: note || "", urgency: urgency, due: due || null, done: !!done, example: !!example, installDate: inst.date, installTime: inst.time, eventDate: ev.date, eventTime: ev.time };
       }
       /* Sin pendientes precargados: el tablero arranca vacío y solo
          muestra lo que venga de pendientes.json (los agregados reales). */
@@ -748,10 +792,10 @@
           "</div>" +
           "<h3>" + esc(t.title) + "</h3>" +
           (t.note ? '<p class="note">' + esc(t.note) + "</p>" : "") +
-          ((t.installAt || t.eventAt)
+          (hasSched(t)
             ? '<div class="sched">' +
-              (t.installAt ? '<p class="instalacion"><span class="sched-lbl">Instalación</span><span>' + esc(fmtDateTime(t.installAt)) + "</span></p>" : "") +
-              (t.eventAt ? '<p class="evento"><span class="sched-lbl">Evento</span><span>' + esc(fmtDateTime(t.eventAt)) + "</span></p>" : "") +
+              ((t.installDate || t.installTime) ? '<p class="instalacion"><span class="sched-lbl">Instalación</span><span>' + esc(fmtDateTime(t.installDate, t.installTime)) + "</span></p>" : "") +
+              ((t.eventDate || t.eventTime) ? '<p class="evento"><span class="sched-lbl">Evento</span><span>' + esc(fmtDateTime(t.eventDate, t.eventTime)) + "</span></p>" : "") +
             "</div>"
             : "") +
           (t.due ? '<p class="duedate">Fecha límite: ' + esc(fmtDate(t.due)) + "</p>" : "") +
@@ -843,8 +887,8 @@
           '<span class="sw ' + t.urgency + '"></span>' +
           '<div class="body"><div class="t">' + esc(t.title) + "</div>" +
           '<div class="meta">' + meta + "</div>" +
-          (t.installAt ? '<div class="meta">Instalación: ' + esc(fmtDateTime(t.installAt)) + "</div>" : "") +
-          (t.eventAt ? '<div class="meta">Evento: ' + esc(fmtDateTime(t.eventAt)) + "</div>" : "") +
+          ((t.installDate || t.installTime) ? '<div class="meta">Instalación: ' + esc(fmtDateTime(t.installDate, t.installTime)) + "</div>" : "") +
+          ((t.eventDate || t.eventTime) ? '<div class="meta">Evento: ' + esc(fmtDateTime(t.eventDate, t.eventTime)) + "</div>" : "") +
           (t.note ? '<div class="meta">' + esc(t.note) + "</div>" : "") + "</div>" +
           '<div class="acts">' +
             '<button type="button" class="icon-btn done-btn" data-act="toggle">' + (t.done ? "Reabrir" : "Hecho") + "</button>" +
@@ -1012,15 +1056,17 @@
         if (!title) { toast("Escribe el título del pendiente"); return; }
         var note = document.getElementById("fNote").value.trim();
         var due = document.getElementById("fDue").value || null;
-        var installAt = cleanDateTime(document.getElementById("fInstall").value);
-        var eventAt = cleanDateTime(document.getElementById("fEvent").value);
+        var installDate = cleanDate(document.getElementById("fInstallDate").value) || null;
+        var installTime = cleanTime(document.getElementById("fInstallTime").value) || null;
+        var eventDate = cleanDate(document.getElementById("fEventDate").value) || null;
+        var eventTime = cleanTime(document.getElementById("fEventTime").value) || null;
         if (editingId) {
           var t = tasks.find(function (x) { return x.id === editingId; });
-          if (t) { t.title = title; t.note = note; t.urgency = formUrgency; t.due = due; t.installAt = installAt; t.eventAt = eventAt; t.example = false; }
+          if (t) { t.title = title; t.note = note; t.urgency = formUrgency; t.due = due; t.installDate = installDate; t.installTime = installTime; t.eventDate = eventDate; t.eventTime = eventTime; t.example = false; }
           toast("Pendiente actualizado");
           cancelEditMode();
         } else {
-          tasks.push(mk(title, note, formUrgency, due, false, false, installAt, eventAt));
+          tasks.push(mk(title, note, formUrgency, due, false, false, installDate, installTime, eventDate, eventTime));
           toast("Pendiente agregado al tablero");
           document.getElementById("taskForm").reset();
           setFormUrgency("media");
@@ -1050,8 +1096,10 @@
           editingId = id;
           document.getElementById("fTitle").value = t.title;
           document.getElementById("fNote").value = t.note;
-          document.getElementById("fInstall").value = t.installAt || "";
-          document.getElementById("fEvent").value = t.eventAt || "";
+          document.getElementById("fInstallDate").value = t.installDate || "";
+          document.getElementById("fInstallTime").value = t.installTime || "";
+          document.getElementById("fEventDate").value = t.eventDate || "";
+          document.getElementById("fEventTime").value = t.eventTime || "";
           document.getElementById("fDue").value = t.due || "";
           setFormUrgency(t.urgency);
           document.getElementById("formTitle").textContent = "Editar pendiente";
@@ -1081,7 +1129,7 @@
       /* ---------- Guardar: subir pendientes.json al repo de GitHub ---------- */
       function boardData() {
         return tasks.map(function (t) {
-          return { titulo: t.title, detalle: t.note, urgencia: t.urgency, fechaLimite: t.due, fechaInstalacion: t.installAt || null, fechaEvento: t.eventAt || null, completado: t.done };
+          return { titulo: t.title, detalle: t.note, urgencia: t.urgency, fechaLimite: t.due, fechaInstalacion: t.installDate || null, horaInstalacion: t.installTime || null, fechaEvento: t.eventDate || null, horaEvento: t.eventTime || null, completado: t.done };
         });
       }
       function boardJSON() { return JSON.stringify(boardData(), null, 2); }
@@ -1288,7 +1336,7 @@
               if (!x || typeof x.titulo !== "string" || !x.titulo.trim()) return;
               var u = ["alta", "media", "baja"].indexOf(x.urgencia) >= 0 ? x.urgencia : "media";
               var due = typeof x.fechaLimite === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.fechaLimite) ? x.fechaLimite : null;
-              clean.push(mk(x.titulo.trim().slice(0, 90), typeof x.detalle === "string" ? x.detalle.slice(0, 220) : "", u, due, !!x.completado, false, cleanDateTime(x.fechaInstalacion), cleanDateTime(x.fechaEvento)));
+              clean.push(mk(x.titulo.trim().slice(0, 90), typeof x.detalle === "string" ? x.detalle.slice(0, 220) : "", u, due, !!x.completado, false, x.fechaInstalacion, x.horaInstalacion, x.fechaEvento, x.horaEvento));
             });
             if (!clean.length) throw new Error("vacío");
             tasks = clean;
@@ -1371,7 +1419,7 @@
           if (!x || typeof x.titulo !== "string" || !x.titulo.trim()) return;
           var u = ["alta", "media", "baja"].indexOf(x.urgencia) >= 0 ? x.urgencia : "media";
           var due = typeof x.fechaLimite === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.fechaLimite) ? x.fechaLimite : null;
-          clean.push(mk(x.titulo.trim().slice(0, 90), typeof x.detalle === "string" ? x.detalle.slice(0, 220) : "", u, due, !!x.completado, false, cleanDateTime(x.fechaInstalacion), cleanDateTime(x.fechaEvento)));
+          clean.push(mk(x.titulo.trim().slice(0, 90), typeof x.detalle === "string" ? x.detalle.slice(0, 220) : "", u, due, !!x.completado, false, x.fechaInstalacion, x.horaInstalacion, x.fechaEvento, x.horaEvento));
         });
         return clean;
       }
@@ -1389,7 +1437,7 @@
           if (dirty || editingId) { if (manual) toast("Tienes cambios sin subir: no se sobrescriben con lo de GitHub"); render(); return; } /* no pisar cambios del admin sin subir */
           if (lastUploadTs && Date.now() - lastUploadTs < 180000) { render(); return; } /* Pages aún puede servir la versión anterior tras subir */
           var incoming = JSON.stringify(clean.map(function (t) {
-            return { titulo: t.title, detalle: t.note, urgencia: t.urgency, fechaLimite: t.due, fechaInstalacion: t.installAt || null, fechaEvento: t.eventAt || null, completado: t.done };
+            return { titulo: t.title, detalle: t.note, urgencia: t.urgency, fechaLimite: t.due, fechaInstalacion: t.installDate || null, horaInstalacion: t.installTime || null, fechaEvento: t.eventDate || null, horaEvento: t.eventTime || null, completado: t.done };
           }));
           if (loadedFromFile && incoming === boardJSON()) { render(); return; } /* sin cambios */
           tasks = clean;
