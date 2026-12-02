@@ -265,8 +265,6 @@
       }
       .keypad button:active { background: var(--brand); color: #161006; }
       .keypad button.fn { font-size: .95rem; font-weight: 700; color: var(--ink-2); }
-      .gate-hint { margin: 16px 0 0; color: var(--ink-3); font-size: .88rem; }
-      .gate-hint code { font-weight: 800; color: var(--ink-2); }
       @keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(3px); } 30%, 50%, 70% { transform: translateX(-5px); } 40%, 60% { transform: translateX(5px); } }
       .gate.shake { animation: shake .45s ease both; }
       @media (prefers-reduced-motion: reduce) { .gate.shake { animation: none; } }
@@ -482,7 +480,6 @@
               <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
               <button type="button" class="fn" data-k="clear">Borrar</button><button type="button" data-k="0">0</button><button type="button" class="fn" data-k="back" aria-label="Borrar último dígito"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z"/><path d="m12 9.5 5 5M17 9.5l-5 5"/></svg></button>
             </div>
-            <p class="gate-hint">PIN inicial de la demostración: <code>1234</code> — cámbialo desde el panel una vez dentro.</p>
           </div>
         </div>
 
