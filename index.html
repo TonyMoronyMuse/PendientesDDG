@@ -295,6 +295,17 @@
       .gh-status.err { color: var(--alta); }
       .gh-help { margin: 8px 0 0; color: var(--ink-3); font-size: .85rem; }
       .gh-help a { color: var(--brand-ink); font-weight: 700; }
+      .backup-list { display: flex; flex-direction: column; gap: 8px; }
+      .backup-row {
+        border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+        display: flex; gap: 10px; align-items: center; background: var(--bg-panel);
+      }
+      .backup-row .b-body { flex: 1 1 auto; min-width: 0; }
+      .backup-row .b-t { font-weight: 800; font-size: .95rem; }
+      .backup-row .b-t .b-today { color: var(--media-ink); font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; margin-left: 5px; }
+      .backup-row .b-meta { color: var(--ink-2); font-size: .84rem; font-weight: 600; margin-top: 1px; }
+      .backup-row .acts { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+      .backup-row .icon-btn.confirm { background: var(--alta); border-color: var(--alta); color: #fff; }
       .field textarea { min-height: 74px; resize: vertical; }
       .urg-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
       .urg-picker button {
@@ -440,16 +451,14 @@
         </div>
         <div class="syncbar" id="syncBar">
           <span class="sync-dot" aria-hidden="true"></span>
-          <span class="sync-text" id="syncText"><strong>Vinculado a GitHub:</strong> conectando con TonyMoronyMuse/PendientesDDG…</span>
-          <a href="https://tonymoronymuse.github.io/PendientesDDG/" target="_blank" rel="noopener">Ver en GitHub Pages</a>
-          <a href="https://github.com/TonyMoronyMuse/PendientesDDG" target="_blank" rel="noopener">Abrir repo</a>
+          <span class="sync-text" id="syncText"><strong>En vivo con Firebase:</strong> conectando…</span>
           <button class="btn small" type="button" id="btnSyncNow">Actualizar ahora</button>
         </div>
         <div class="month-nav" id="monthNav" aria-label="Filtrar por mes" hidden></div>
         <div id="board"></div>
         <div class="empty" id="expoLoading">
           <strong>Cargando pendientes…</strong>
-          Leyendo el tablero en vivo desde GitHub (TonyMoronyMuse/PendientesDDG).
+          Conectando con Firebase para traer el tablero en vivo.
         </div>
         <div class="empty" id="expoEmpty" hidden>
           <strong>Sin pendientes activos</strong>
@@ -480,10 +489,10 @@
         <!-- Panel -->
         <div id="adminPanel" hidden>
           <div class="savebar" id="saveBar">
-            <p class="save-status" id="saveStatus" style="margin:0">Sin cambios por guardar.</p>
-            <button class="btn primary" type="button" id="btnSave">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 8.5 12 3.5l5 5M4 20h16"/></svg>
-              <span id="btnSaveLabel">Guardar y subir al repo</span>
+            <p class="save-status" id="saveStatus" style="margin:0">Conectando con Firebase…</p>
+            <button class="btn primary" type="button" id="btnBackupNow">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16"/></svg>
+              <span>Guardar respaldo de hoy</span>
             </button>
           </div>
           <div class="admin-grid">
@@ -540,34 +549,16 @@
                 </div>
               </form>
 
-              <div class="panel" style="margin-top:18px">
-                <h2>Conexión con GitHub</h2>
-                <p class="scope-note">Esta copia del espacio de trabajo es <strong>el mismo tablero</strong> de GitHub Pages: lee el <strong>pendientes.json</strong> en vivo desde <strong>TonyMoronyMuse/PendientesDDG</strong> y lo revisa cada minuto, así que cualquier cambio hecho en la plataforma de GitHub se refleja aquí, y viceversa. El botón <strong>Guardar y subir al repo</strong> sube el <strong>pendientes.json</strong> directo a ese mismo repositorio con la API de GitHub — sin descargar ni subir archivos a mano. El token se <strong>guarda en este navegador</strong> para que no tengas que pegarlo cada vez: vive solo en este dispositivo, nunca se sube al repo ni va en el código de la página. Cuando venza, pega el nuevo aquí y queda guardado en su lugar.</p>
-                <div class="gh-grid">
-                  <div class="field">
-                    <label for="ghOwner">Propietario</label>
-                    <input type="text" id="ghOwner" value="TonyMoronyMuse" autocomplete="off" spellcheck="false" />
-                  </div>
-                  <div class="field">
-                    <label for="ghRepo">Repositorio</label>
-                    <input type="text" id="ghRepo" value="PendientesDDG" autocomplete="off" spellcheck="false" />
-                  </div>
+                            <div class="panel" style="margin-top:18px">
+                <h2>Conexión en vivo y respaldos</h2>
+                <p class="scope-note">El tablero vive en <strong>Firebase Realtime Database</strong> (el mismo proyecto del chat ColabMuse): cada cambio se <strong>guarda solo, al instante</strong>, y aparece en todos los dispositivos sin recargar la página — ya no hace falta token de GitHub ni subir archivos. Además, la página guarda <strong>un respaldo automático por día</strong> con el estado del tablero; desde aquí puedes descargar el respaldo de un día o restaurar el tablero a como estaba ese día.</p>
+                <p class="gh-status" id="fbStatus" role="status">Conectando con Firebase…</p>
+                <div class="list-head" style="margin-top:16px"><h2 style="font-size:1rem">Respaldos diarios</h2><span id="backupCount"></span></div>
+                <div class="backup-list" id="backupList"></div>
+                <div class="empty" id="backupEmpty" style="padding:22px 16px">
+                  <strong>Aún no hay respaldos</strong>
+                  El primero se guarda solo en cuanto la página conecta con Firebase.
                 </div>
-                <div class="field">
-                  <label for="ghBranch">Rama</label>
-                  <input type="text" id="ghBranch" value="main" autocomplete="off" spellcheck="false" />
-                </div>
-                <div class="field">
-                  <label for="ghToken">Token de GitHub</label>
-                  <input type="password" id="ghToken" placeholder="github_pat_… o ghp_…" autocomplete="off" spellcheck="false" />
-                </div>
-                <div class="tools" style="margin-bottom:0">
-                  <button class="btn small primary" type="button" id="btnGhTest" style="flex:0 1 auto">Probar conexión</button>
-                  <button class="btn small" type="button" id="btnGhUpload2">Subir ahora</button>
-                  <button class="btn small danger" type="button" id="btnGhForget">Borrar token guardado</button>
-                </div>
-                <p class="gh-status" id="ghStatus" role="status">Sin conectar: pega tu token y pulsa «Probar conexión». Quedará guardado en este navegador.</p>
-                <p class="gh-help">¿No tienes token? Créalo en <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained tokens</a>: solo el repo <strong>PendientesDDG</strong>, permiso <strong>Contents: Read and write</strong>. Con ese permiso el token solo puede tocar ese archivo del repo. No lo subas nunca a un archivo del repo ni a un archivo compartido por enlace: cualquiera con el enlace podría leerlo y escribir en tu tablero.</p>
               </div>
 
               <div class="panel" style="margin-top:18px">
@@ -741,7 +732,7 @@
       }
       /* Copia del tablero guardada DENTRO de esta página: es el
          pendientes.json real del repo TonyMoronyMuse/PendientesDDG,
-         descargado el 30 de noviembre de 2026. Existe porque la copia
+         descargado el 1 de diciembre de 2026. Existe porque la copia
          del espacio de trabajo aparecía vacía: el tablero dependía por
          completo de leer el archivo en vivo desde GitHub, y cuando esa
          lectura falla (sin red, lector bloqueado, Pages caído) no había
@@ -750,7 +741,7 @@
          conecta. Al reconstruir esta página hay que refrescar la copia
          con el pendientes.json vigente del repo. */
       var EMBEDDED_BOARD = [{"titulo": "Mérito Universitario Ciencias Humanas", "detalle": "Llevar patas para instalar mamparas antes de las 10", "urgencia": "alta", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-11-26", "horaEvento": null, "completado": true}, {"titulo": "Instalacion 2 juegos mamparas", "detalle": "en paranifo presidium 2.00pm", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-11-27", "horaEvento": null, "completado": true}, {"titulo": "Convivencia Navideña", "detalle": "Producción de gafetes, corte de coroplast....", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-08", "horaEvento": null, "completado": false}, {"titulo": "Instalacion Lona Fac. Deportes", "detalle": "9:00 am Bastidor modular 4x2m", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-11-27", "horaEvento": null, "completado": true}, {"titulo": "Instalacion Consejo Gimnasio MXLI", "detalle": "- Estructura \"U\" \n- 1 Torre Gde.", "urgencia": "media", "fechaInstalacion": "2026-12-07", "horaInstalacion": "09:00", "fechaEvento": "2026-12-09", "horaEvento": null, "completado": false}, {"titulo": "4to Informe Rector Teatro Mexicali", "detalle": "- 5 Torres Grandes, 2 Medianas\n- Gestionar Troque o Jalón", "urgencia": "media", "fechaInstalacion": "2026-12-08", "horaInstalacion": null, "fechaEvento": "2026-12-09", "horaEvento": null, "completado": false}, {"titulo": "Posada OSRCI", "detalle": "", "urgencia": "baja", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-10", "horaEvento": "16:00", "completado": false}, {"titulo": "Ceremonia Espacio Libre de Humo", "detalle": "Sin INFO", "urgencia": "baja", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-10", "horaEvento": null, "completado": false}, {"titulo": "Inauguración Taller de Emprendimiento", "detalle": "- Campus Mexicali\n- 1 Par de mamparas", "urgencia": "baja", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-11", "horaEvento": null, "completado": false}, {"titulo": "Posada General", "detalle": "", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-18", "horaEvento": null, "completado": false}];
-      var EMBEDDED_AT = "30 de noviembre de 2026";
+      var EMBEDDED_AT = "1 de diciembre de 2026";
       var tasks = [];
       var firstLoadPending = true;
       var adminPin = "1234";
@@ -946,30 +937,29 @@
       }
       function render() { renderExpo(); renderAdmin(); }
 
-      /* ---------- Estado de guardado ---------- */
+      /* ---------- Estado de guardado ----------
+         Con Firebase no hay botón de guardar ni cambios «sin subir»:
+         cada cambio del administrador se escribe en la base en cuanto
+         se hace (persistToFirebase, más abajo) y esta barra solo
+         informa el estado de la conexión y del último guardado.
+         markDirty queda como el gancho que llaman el formulario y la
+         lista al cambiar algo: ahora significa «guardar ya». */
       function updateSaveBar() {
-        var bar = document.getElementById("saveBar");
         var status = document.getElementById("saveStatus");
-        bar.classList.toggle("dirty", dirty);
-        if (uploading) {
-          status.innerHTML = "<strong>Subiendo al repositorio…</strong> No cierres esta pestaña.";
-        } else if (dirty) {
-          status.innerHTML = "<strong>Cambios sin subir.</strong> Todavía no están en el repo: en otros dispositivos se sigue viendo lo anterior. Pulsa «Guardar y subir al repo».";
-        } else if (lastUploadAt) {
-          status.textContent = "Subido al repo a las " + lastUploadAt + ". GitHub Pages tarda ~1 minuto en reflejarlo en todos los dispositivos.";
-        } else if (loadedFromFile) {
-          status.textContent = "Tablero cargado desde pendientes.json del repo. Todo está guardado.";
+        if (!status) return;
+        var bar = document.getElementById("saveBar");
+        if (bar) bar.classList.remove("dirty");
+        if (!fbReady) {
+          status.innerHTML = "<strong>Conectando con Firebase…</strong> Mientras tanto se muestra la copia del tablero guardada en esta página.";
+        } else if (!fbConnected) {
+          status.innerHTML = "<strong>Sin conexión por ahora.</strong> Los cambios se ven en esta pantalla y se suben solos en cuanto vuelva la conexión.";
         } else {
-          status.textContent = "Sin cambios por subir.";
+          status.innerHTML = "<strong>Guardado automático activo.</strong> Cada cambio se guarda al instante en Firebase y aparece en todos los dispositivos." +
+            (lastSavedAt ? " Último guardado: " + lastSavedAt + "." : "") +
+            (lastBackupLabel ? " Respaldo de hoy " + lastBackupLabel + "." : "");
         }
-        var lbl = document.getElementById("btnSaveLabel");
-        if (lbl) lbl.textContent = uploading ? "Subiendo…" : "Guardar y subir al repo";
-        document.getElementById("btnSave").disabled = uploading;
       }
-      function markDirty() { dirty = true; updateSaveBar(); }
-      window.addEventListener("beforeunload", function (e) {
-        if (dirty) { e.preventDefault(); e.returnValue = ""; }
-      });
+      function markDirty() { persistToFirebase(); }
 
       /* ---------- Cambio de vista ---------- */
       var viewExpo = document.getElementById("viewExpo");
@@ -1145,189 +1135,267 @@
         }
       });
 
-      /* ---------- Guardar: subir pendientes.json al repo de GitHub ---------- */
-      function boardData() {
-        return tasks.map(function (t) {
+      /* ---------- Firebase: datos en vivo, guardado automático y respaldos ----------
+         El tablero vive en Firebase Realtime Database, en el mismo
+         proyecto «ColabMuse» del chat (plan Spark, sin costo), bajo el
+         nodo «pendientes»:
+           pendientes/actual           → { items: [...], actualizadoEn }
+           pendientes/meta             → marca de que la base ya se sembró
+           pendientes/respaldos/<día>  → { items: [...], guardadoEn }
+         La página entra con sesión anónima (las reglas de la base solo
+         piden una sesión iniciada) y escucha «actual» en tiempo real:
+         lo que se agrega o cambia en un dispositivo aparece al instante
+         en todos los demás. Ya no hay token de GitHub ni botón de
+         subir: cada cambio del administrador se guarda solo en cuanto
+         se hace, y queda también en el respaldo del día. */
+      var firebaseConfig = {
+        apiKey: "AIzaSyBAmIEYRuFM17EK1CXhNNRSxolx08fYcQ8",
+        authDomain: "colabmuse.firebaseapp.com",
+        databaseURL: "https://colabmuse-default-rtdb.firebaseio.com",
+        projectId: "colabmuse",
+        messagingSenderId: "851358989860",
+        appId: "1:851358989860:web:25607b977ce24f988ec404fbdbe2101e"
+      };
+      var fbDb = null;
+      var fbReady = false;
+      var fbConnected = false;
+      var fbListening = false;
+      var lastSavedAt = null;
+      var lastBackupLabel = null;
+      var lastBoardSent = "";
+      var lastSyncAt = null;
+      var metaExists = false;
+      var seedDone = false;
+      var backupsCache = {};
+      var backupBusy = false;
+
+      function serializeTasks(list) {
+        return list.map(function (t) {
           return { titulo: t.title, detalle: t.note, urgencia: t.urgency, fechaInstalacion: t.installDate || null, horaInstalacion: t.installTime || null, fechaEvento: t.eventDate || null, horaEvento: t.eventTime || null, completado: t.done };
         });
       }
+      function boardData() { return serializeTasks(tasks); }
       function boardJSON() { return JSON.stringify(boardData(), null, 2); }
-      function ghConfig() {
-        return {
-          owner: document.getElementById("ghOwner").value.trim(),
-          repo: document.getElementById("ghRepo").value.trim(),
-          branch: document.getElementById("ghBranch").value.trim() || "main",
-          token: document.getElementById("ghToken").value.trim(),
-          path: "pendientes.json"
-        };
+      /* Convierte lo guardado en Firebase (o en un pendientes.json) a
+         tareas de la página. Acepta una lista o un objeto con claves
+         numéricas (Firebase a veces devuelve así las listas). */
+      function itemsToTasks(arr) {
+        if (arr && !Array.isArray(arr) && typeof arr === "object") {
+          arr = Object.keys(arr).sort(function (a, b) { return Number(a) - Number(b); }).map(function (k) { return arr[k]; });
+        }
+        if (!Array.isArray(arr)) return [];
+        var clean = [];
+        arr.forEach(function (x) {
+          if (!x || typeof x.titulo !== "string" || !x.titulo.trim()) return;
+          var u = ["alta", "media", "baja"].indexOf(x.urgencia) >= 0 ? x.urgencia : "media";
+          /* Compatibilidad: archivos viejos con fechaLimite se leen como fecha del evento si no traen una */
+          var legacyDue = typeof x.fechaLimite === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.fechaLimite) ? x.fechaLimite : null;
+          var evDate = x.fechaEvento || legacyDue;
+          clean.push(mk(x.titulo.trim().slice(0, 90), typeof x.detalle === "string" ? x.detalle.slice(0, 220) : "", u, !!x.completado, false, x.fechaInstalacion, x.horaInstalacion, evDate, x.horaEvento));
+        });
+        return clean;
       }
-      /* ---------- Token guardado en este navegador ----------
-         El token (y propietario/repo/rama) se guarda en localStorage de
-         ESTE navegador para no pegarlo en cada visita. Nunca se sube al
-         repo ni forma parte del código publicado. Al vencer, se pega el
-         nuevo y reemplaza al anterior; «Borrar token guardado» lo olvida. */
-      var GH_STORE_KEY = "pendientesDDG.ghConfig.v1";
-      function saveGhConfig() {
-        try {
-          var cfg = ghConfig();
-          localStorage.setItem(GH_STORE_KEY, JSON.stringify({
-            owner: cfg.owner, repo: cfg.repo, branch: cfg.branch, token: cfg.token
-          }));
-        } catch (err) { /* almacenamiento no disponible en este navegador */ }
+      /* Forma canónica de una lista guardada, para comparar sin que
+         Firebase quite los campos en null y parezca otro tablero. */
+      function canonicalItemsJSON(items) {
+        return JSON.stringify(serializeTasks(itemsToTasks(items)));
       }
-      function loadGhConfig() {
-        var saved = null;
-        try { saved = JSON.parse(localStorage.getItem(GH_STORE_KEY) || "null"); } catch (err) { saved = null; }
-        if (!saved) return false;
-        if (saved.owner) document.getElementById("ghOwner").value = saved.owner;
-        if (saved.repo) document.getElementById("ghRepo").value = saved.repo;
-        if (saved.branch) document.getElementById("ghBranch").value = saved.branch;
-        if (saved.token) document.getElementById("ghToken").value = saved.token;
-        return !!saved.token;
-      }
-      function forgetGhToken() {
-        try { localStorage.removeItem(GH_STORE_KEY); } catch (err) { /* sin almacenamiento */ }
-        document.getElementById("ghToken").value = "";
-        ghStatus("Token borrado de este navegador. Pega uno nuevo cuando quieras volver a subir al repo.");
-        toast("Token guardado eliminado de este navegador");
-      }
-      /* El token nunca se carga desde un archivo compartido ni desde el
-         repo: cualquier enlace en el código público permitiría a cualquiera
-         descargar el token sin PIN y escribir en el repo. Solo se pega a
-         mano en el admin y queda guardado en el navegador de este
-         dispositivo. Guardarlo una sola vez para todos los dispositivos
-         requiere una versión con servidor que lo oculte del cliente. */
-      function ghStatus(msg, cls) {
-        var el = document.getElementById("ghStatus");
+      function fbStatus(msg, cls) {
+        var el = document.getElementById("fbStatus");
+        if (!el) return;
         el.textContent = msg;
         el.className = "gh-status" + (cls ? " " + cls : "");
       }
-      function b64Encode(str) {
-        var bytes = new TextEncoder().encode(str);
-        var bin = "";
-        var CHUNK = 0x8000;
-        for (var i = 0; i < bytes.length; i += CHUNK) {
-          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
-        }
-        return btoa(bin);
+      function setSync(state, msg) {
+        var bar = document.getElementById("syncBar");
+        var txt = document.getElementById("syncText");
+        if (!bar || !txt) return;
+        bar.classList.toggle("live", state === "live");
+        bar.classList.toggle("error", state === "error");
+        txt.innerHTML = msg;
       }
-      function ghHeaders(cfg) {
-        return {
-          "Authorization": "Bearer " + cfg.token,
-          "Accept": "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          "Content-Type": "application/json"
-        };
+      function setSyncLive() {
+        lastSyncAt = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        setSync("live", "<strong>En vivo con Firebase:</strong> conectado a las " + lastSyncAt + " · los cambios aparecen al instante en todos los dispositivos.");
       }
-      function ghApiBase(cfg) {
-        return "https://api.github.com/repos/" + encodeURIComponent(cfg.owner) + "/" + encodeURIComponent(cfg.repo);
-      }
-      function requireToken() {
-        var cfg = ghConfig();
-        var tok = document.getElementById("ghToken");
-        if (!cfg.owner || !cfg.repo) {
-          ghStatus("Falta el propietario o el repositorio.", "err");
-          toast("Revisa propietario y repositorio de GitHub");
-          return null;
-        }
-        if (!cfg.token) {
-          tok.classList.add("missing");
-          tok.scrollIntoView({ behavior: "smooth", block: "center" });
-          setTimeout(function () { tok.focus(); }, 350);
-          ghStatus("Pega tu token de GitHub para poder subir al repo. Sin token, el botón no puede guardar en ningún dispositivo.", "err");
-          toast("Falta el token de GitHub: pégalo en «Conexión con GitHub»");
-          return null;
-        }
-        tok.classList.remove("missing");
-        return cfg;
-      }
-      document.getElementById("ghToken").addEventListener("input", function () {
-        this.classList.remove("missing");
-        saveGhConfig();
-        if (this.value.trim()) {
-          ghStatus("Token guardado en este navegador. Pulsa «Probar conexión» para verificarlo; ya no tendrás que pegarlo en cada visita.");
-        }
-      });
-      ["ghOwner", "ghRepo", "ghBranch"].forEach(function (id) {
-        document.getElementById(id).addEventListener("input", saveGhConfig);
-      });
-      document.getElementById("btnGhForget").addEventListener("click", forgetGhToken);
-      function testConnection() {
-        var cfg = requireToken();
-        if (!cfg) return;
-        ghStatus("Probando conexión con " + cfg.owner + "/" + cfg.repo + "…");
-        fetch(ghApiBase(cfg), { headers: ghHeaders(cfg) }).then(function (res) {
-          if (res.status === 401) throw new Error("Token no válido o vencido (401).");
-          if (res.status === 404) throw new Error("No se encontró el repo " + cfg.owner + "/" + cfg.repo + ", o el token no tiene acceso a él (404).");
-          if (!res.ok) throw new Error("GitHub respondió " + res.status + ".");
-          return res.json();
-        }).then(function () {
-          saveGhConfig();
-          ghStatus("Conectado a " + cfg.owner + "/" + cfg.repo + " (rama " + cfg.branch + "). Token guardado en este navegador. Ya puedes usar «Guardar y subir al repo».", "ok");
-          toast("Conexión con GitHub correcta");
-        }).catch(function (err) {
-          ghStatus("No se pudo conectar: " + err.message, "err");
-          toast("Error de conexión con GitHub");
-        });
-      }
-      document.getElementById("btnGhTest").addEventListener("click", testConnection);
 
-      function uploadToRepo() {
-        if (uploading) return;
-        var cfg = requireToken();
-        if (!cfg) return;
-        uploading = true;
-        updateSaveBar();
-        ghStatus("Subiendo pendientes.json a " + cfg.owner + "/" + cfg.repo + "…");
-        var fileUrl = ghApiBase(cfg) + "/contents/" + cfg.path + "?ref=" + encodeURIComponent(cfg.branch);
-        /* 1) Leer el sha actual del archivo (si existe) para actualizarlo */
-        fetch(fileUrl, { headers: ghHeaders(cfg) }).then(function (res) {
-          if (res.status === 404) return null; /* el archivo aún no existe: se crea */
-          if (res.status === 401) throw new Error("Token no válido o vencido (401).");
-          if (!res.ok) throw new Error("GitHub respondió " + res.status + " al leer el archivo.");
-          return res.json();
-        }).then(function (current) {
-          /* 2) Subir el contenido nuevo con commit directo a la rama */
-          var body = {
-            message: "Actualizar pendientes desde el tablero",
-            content: b64Encode(boardJSON()),
-            branch: cfg.branch
-          };
-          if (current && current.sha) body.sha = current.sha;
-          return fetch(ghApiBase(cfg) + "/contents/" + cfg.path, {
-            method: "PUT",
-            headers: ghHeaders(cfg),
-            body: JSON.stringify(body)
-          }).then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (data) {
-              if (res.status === 401) throw new Error("Token no válido o vencido (401).");
-              if (res.status === 403) throw new Error("El token no tiene permiso de escritura (Contents: Read and write) en este repo (403).");
-              if (res.status === 409) throw new Error("Conflicto: el archivo cambió en el repo. Recarga la página y vuelve a intentarlo (409).");
-              if (res.status === 422) throw new Error("GitHub rechazó la subida (422): " + (data.message || "datos no válidos") + ".");
-              if (!res.ok) throw new Error("GitHub respondió " + res.status + (data.message ? ": " + data.message : "") + ".");
-              return data;
-            });
-          });
-        }).then(function (data) {
-          saveGhConfig();
-          uploading = false;
-          dirty = false;
-          loadedFromFile = true;
-          lastUploadTs = Date.now();
-          lastUploadAt = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      /* Guardado automático: escribe el tablero completo en Firebase.
+         Lo llaman los cambios del administrador (vía markDirty). */
+      function persistToFirebase() {
+        if (!fbDb || !fbReady) { updateSaveBar(); return; }
+        lastBoardSent = boardJSON();
+        fbDb.ref("pendientes/actual").set({
+          items: boardData(),
+          actualizadoEn: firebase.database.ServerValue.TIMESTAMP
+        }).then(function () {
+          lastSavedAt = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
           updateSaveBar();
-          var sha = data && data.commit && data.commit.sha ? data.commit.sha.slice(0, 7) : "";
-          ghStatus("Subido correctamente a las " + lastUploadAt + (sha ? " · commit " + sha : "") + ". En ~1 minuto GitHub Pages lo muestra en todos los dispositivos; la exposición también se actualiza sola cada minuto.", "ok");
-          toast("Subido al repo: ya se verá en todos los dispositivos");
-        }).catch(function (err) {
-          uploading = false;
-          updateSaveBar();
-          ghStatus("No se pudo subir: " + err.message + " Tus cambios siguen aquí, sin guardar en el repo.", "err");
-          toast("Error al subir al repo");
+          ensureDailyBackup(false);
+        }).catch(function () {
+          fbStatus("El último cambio no se pudo guardar en Firebase. Revisa la conexión; se reintenta con el siguiente cambio.", "err");
         });
       }
-      document.getElementById("btnSave").addEventListener("click", uploadToRepo);
-      document.getElementById("btnGhUpload2").addEventListener("click", uploadToRepo);
+
+      /* ---------- Respaldo automático de cada día ----------
+         Un nodo por día (respaldos/AAAA-MM-DD) con el estado del
+         tablero. Se crea al conectar si el día aún no tiene el suyo, y
+         se refresca cuando el tablero cambia, así el respaldo de hoy
+         siempre trae lo último del día y los anteriores quedan
+         intactos como historial. */
+      function todayKey() { return toISODate(new Date()); }
+      function ensureDailyBackup(force) {
+        if (!fbDb || !fbReady || backupBusy) return;
+        var key = todayKey();
+        var mine = boardJSON();
+        var cached = backupsCache[key];
+        if (!force && cached && cached.json === mine) return;
+        backupBusy = true;
+        fbDb.ref("pendientes/respaldos/" + key).once("value").then(function (s) {
+          var existing = s.val();
+          if (!force && existing && canonicalItemsJSON(existing.items) === mine) {
+            backupsCache[key] = { items: existing.items, guardadoEn: existing.guardadoEn || null, json: mine };
+            backupBusy = false;
+            renderBackups();
+            updateSaveBar();
+            return;
+          }
+          var now = Date.now();
+          var items = boardData();
+          fbDb.ref("pendientes/respaldos/" + key).set({ items: items, guardadoEn: now }).then(function () {
+            backupsCache[key] = { items: items, guardadoEn: now, json: mine };
+            backupBusy = false;
+            renderBackups();
+            updateSaveBar();
+          }).catch(function () { backupBusy = false; });
+        }).catch(function () { backupBusy = false; });
+      }
+      function renderBackups() {
+        var wrap = document.getElementById("backupList");
+        if (!wrap) return;
+        var keys = Object.keys(backupsCache).sort().reverse();
+        var emptyEl = document.getElementById("backupEmpty");
+        if (emptyEl) emptyEl.hidden = keys.length > 0;
+        var cnt = document.getElementById("backupCount");
+        if (cnt) cnt.textContent = keys.length ? keys.length + (keys.length === 1 ? " día guardado" : " días guardados") : "";
+        var today = backupsCache[todayKey()];
+        lastBackupLabel = today && today.guardadoEn
+          ? "guardado a las " + new Date(today.guardadoEn).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })
+          : null;
+        wrap.innerHTML = keys.map(function (k) {
+          var b = backupsCache[k];
+          var n = b.items ? (Array.isArray(b.items) ? b.items.length : Object.keys(b.items).length) : 0;
+          var when = b.guardadoEn ? new Date(b.guardadoEn).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }) : "";
+          return '<div class="backup-row" data-day="' + esc(k) + '">' +
+            '<div class="b-body"><div class="b-t">' + esc(fmtDate(k)) + (k === todayKey() ? '<span class="b-today">Hoy</span>' : "") + "</div>" +
+            '<div class="b-meta">' + n + (n === 1 ? " pendiente" : " pendientes") + (when ? " · guardado " + esc(when) : "") + "</div></div>" +
+            '<div class="acts">' +
+              '<button type="button" class="icon-btn" data-bact="dl">Descargar</button>' +
+              '<button type="button" class="icon-btn" data-bact="restore">Restaurar</button>' +
+            "</div></div>";
+        }).join("");
+      }
+      var restoreArm = {};
+      document.getElementById("backupList").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-bact]");
+        if (!btn) return;
+        var row = btn.closest(".backup-row");
+        var day = row.getAttribute("data-day");
+        var b = backupsCache[day];
+        if (!b) return;
+        var act = btn.getAttribute("data-bact");
+        if (act === "dl") {
+          var blob = new Blob([JSON.stringify(serializeTasks(itemsToTasks(b.items)), null, 2)], { type: "application/json" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "pendientes-respaldo-" + day + ".json";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+          toast("Respaldo del " + fmtDate(day) + " descargado");
+        } else if (act === "restore") {
+          if (restoreArm[day]) {
+            delete restoreArm[day];
+            tasks = itemsToTasks(b.items);
+            cancelEditMode();
+            persistToFirebase();
+            render();
+            toast("Tablero restaurado al respaldo del " + fmtDate(day));
+          } else {
+            restoreArm[day] = true;
+            btn.classList.add("confirm");
+            btn.textContent = "¿Restaurar?";
+            setTimeout(function () { if (restoreArm[day]) { delete restoreArm[day]; renderBackups(); } }, 3000);
+          }
+        }
+      });
+      document.getElementById("btnBackupNow").addEventListener("click", function () {
+        if (!fbReady) { toast("Aún no hay conexión con Firebase"); return; }
+        ensureDailyBackup(true);
+        toast("Respaldo de hoy guardado en Firebase");
+      });
+
+      /* ---------- Escucha en tiempo real del tablero ---------- */
+      function onBoardSnapshot(snap) {
+        var val = snap.val();
+        firstLoadPending = false;
+        loadedFromFile = true;
+        if (val && val.items != null) {
+          metaExists = true;
+          var inc = canonicalItemsJSON(val.items);
+          if (inc !== lastBoardSent) {
+            lastBoardSent = inc;
+            tasks = itemsToTasks(val.items);
+            render();
+          }
+          setSyncLive();
+          ensureDailyBackup(false);
+        } else if (metaExists) {
+          /* La base existe pero el tablero está vacío (se vació a propósito). */
+          if (tasks.length) { tasks = []; lastBoardSent = "[]"; render(); }
+          setSyncLive();
+        } else {
+          checkMetaThenSeed();
+          setSyncLive();
+        }
+        updateSaveBar();
+      }
+      function onBackupsSnapshot(snap) {
+        var val = snap.val() || {};
+        var next = {};
+        Object.keys(val).forEach(function (k) {
+          var b = val[k] || {};
+          next[k] = { items: b.items || [], guardadoEn: b.guardadoEn || null, json: canonicalItemsJSON(b.items || []) };
+        });
+        backupsCache = next;
+        renderBackups();
+        updateSaveBar();
+      }
+      /* Siembra única: si la base nunca tuvo el tablero (sin marca en
+         «meta»), se sube la copia guardada en esta página — los
+         pendientes reales migrados desde el pendientes.json del repo.
+         Si ya hay marca, un «actual» vacío significa que el tablero se
+         vació a propósito y se respeta. */
+      function checkMetaThenSeed() {
+        if (!fbDb || seedDone) return;
+        seedDone = true;
+        fbDb.ref("pendientes/meta").once("value").then(function (m) {
+          if (m.exists()) {
+            metaExists = true;
+            if (tasks.length) { tasks = []; lastBoardSent = "[]"; render(); }
+            return;
+          }
+          var items = boardData();
+          lastBoardSent = boardJSON();
+          fbDb.ref("pendientes/actual").set({ items: items, actualizadoEn: firebase.database.ServerValue.TIMESTAMP })
+            .then(function () {
+              return fbDb.ref("pendientes/meta").set({ creadoEn: Date.now(), origen: "Migración desde pendientes.json del repo PendientesDDG" });
+            })
+            .then(function () {
+              metaExists = true;
+              ensureDailyBackup(true);
+            })
+            .catch(function () {});
+        }).catch(function () {});
+      }
 
       /* Descarga local como respaldo (no sube nada) */
       function downloadJSON() {
@@ -1391,125 +1459,127 @@
       render();
       refreshGate();
       updateSaveBar();
-      if (loadGhConfig()) {
-        ghStatus("Token cargado desde este navegador (guardado de una visita anterior). Si venció, pega el nuevo y se guarda en su lugar.", "ok");
-      }
 
-      /* ---------- Carga vinculada a GitHub ----------
-         Esta copia (espacio de trabajo) y la de GitHub Pages son el
-         MISMO tablero: ambas leen y escriben el pendientes.json del
-         repo TonyMoronyMuse/PendientesDDG. Al abrir y cada 60 s se
-         lee en vivo desde GitHub Pages; si tarda en propagar, se lee
-         el contenido crudo del repo (raw.githubusercontent.com), y
-         como respaldo la copia guardada junto a esta página
-         (data:application/json;base64,WwogIHsKICAgICJ0aXR1bG8iOiAiTcOpcml0byBVbml2ZXJzaXRhcmlvIENpZW5jaWFzIEh1bWFuYXMiLAogICAgImRldGFsbGUiOiAiTGxldmFyIHBhdGFzIHBhcmEgaW5zdGFsYXIgbWFtcGFyYXMgYW50ZXMgZGUgbGFzIDEwIiwKICAgICJ1cmdlbmNpYSI6ICJhbHRhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTEtMjYiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiB0cnVlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkluc3RhbGFjaW9uIDIganVlZ29zIG1hbXBhcmFzIiwKICAgICJkZXRhbGxlIjogImVuIHBhcmFuaWZvIHByZXNpZGl1bSAyLjAwcG0iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTEtMjciLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiB0cnVlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkNvbnZpdmVuY2lhIE5hdmlkZcOxYSIsCiAgICAiZGV0YWxsZSI6ICJQcm9kdWNjacOzbiBkZSBnYWZldGVzLCBjb3J0ZSBkZSBjb3JvcGxhc3QuLi4uIiwKICAgICJ1cmdlbmNpYSI6ICJtZWRpYSIsCiAgICAiZmVjaGFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiaG9yYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJmZWNoYUV2ZW50byI6ICIyMDI2LTEyLTA4IiwKICAgICJob3JhRXZlbnRvIjogbnVsbCwKICAgICJjb21wbGV0YWRvIjogZmFsc2UKICB9LAogIHsKICAgICJ0aXR1bG8iOiAiSW5zdGFsYWNpb24gTG9uYSBGYWMuIERlcG9ydGVzIiwKICAgICJkZXRhbGxlIjogIjk6MDAgYW0gQmFzdGlkb3IgbW9kdWxhciA0eDJtIiwKICAgICJ1cmdlbmNpYSI6ICJtZWRpYSIsCiAgICAiZmVjaGFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiaG9yYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJmZWNoYUV2ZW50byI6ICIyMDI2LTExLTI3IiwKICAgICJob3JhRXZlbnRvIjogbnVsbCwKICAgICJjb21wbGV0YWRvIjogdHJ1ZQogIH0sCiAgewogICAgInRpdHVsbyI6ICJJbnN0YWxhY2lvbiBDb25zZWpvIEdpbW5hc2lvIE1YTEkiLAogICAgImRldGFsbGUiOiAiLSBFc3RydWN0dXJhIFwiVVwiIFxuLSAxIFRvcnJlIEdkZS4iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogIjIwMjYtMTItMDciLAogICAgImhvcmFJbnN0YWxhY2lvbiI6ICIwOTowMCIsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0wOSIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIjR0byBJbmZvcm1lIFJlY3RvciBUZWF0cm8gTWV4aWNhbGkiLAogICAgImRldGFsbGUiOiAiLSA1IFRvcnJlcyBHcmFuZGVzLCAyIE1lZGlhbmFzXG4tIEdlc3Rpb25hciBUcm9xdWUgbyBKYWzDs24iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogIjIwMjYtMTItMDgiLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0wOSIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIlBvc2FkYSBPU1JDSSIsCiAgICAiZGV0YWxsZSI6ICIiLAogICAgInVyZ2VuY2lhIjogImJhamEiLAogICAgImZlY2hhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0xMCIsCiAgICAiaG9yYUV2ZW50byI6ICIxNjowMCIsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkNlcmVtb25pYSBFc3BhY2lvIExpYnJlIGRlIEh1bW8iLAogICAgImRldGFsbGUiOiAiU2luIElORk8iLAogICAgInVyZ2VuY2lhIjogImJhamEiLAogICAgImZlY2hhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0xMCIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkluYXVndXJhY2nDs24gVGFsbGVyIGRlIEVtcHJlbmRpbWllbnRvIiwKICAgICJkZXRhbGxlIjogIi0gQ2FtcHVzIE1leGljYWxpXG4tIDEgUGFyIGRlIG1hbXBhcmFzIiwKICAgICJ1cmdlbmNpYSI6ICJiYWphIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTItMTEiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiBmYWxzZQogIH0sCiAgewogICAgInRpdHVsbyI6ICJQb3NhZGEgR2VuZXJhbCIsCiAgICAiZGV0YWxsZSI6ICIiLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTItMTgiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiBmYWxzZQogIH0KXQ==, mismo pendientes.json del repo).
-         Además, la página trae una copia incrustada del tablero
-         (EMBEDDED_BOARD) que se muestra al abrir sí o sí: si ninguna
-         lectura conecta, esa copia queda visible en vez de un
-         tablero vacío. Así, un cambio hecho en la plataforma de
-         GitHub aparece aquí solo cuando la lectura en vivo conecta,
-         y lo que se suba desde aquí con «Guardar y subir al
-         repo» aparece en GitHub Pages. No hay pendientes de ejemplo:
-         si el archivo es una lista vacía [], el tablero queda vacío. */
-      var lastSyncAt = null;
-      var syncBusy = false;
-      function ghDataUrls() {
-        var cfg = ghConfig();
-        var urls = [];
-        if (cfg.owner && cfg.repo) {
-          urls.push({ label: "GitHub Pages", url: "https://" + cfg.owner.toLowerCase() + ".github.io/" + cfg.repo + "/pendientes.json" });
-          urls.push({ label: "repo de GitHub", url: "https://raw.githubusercontent.com/" + cfg.owner + "/" + cfg.repo + "/" + (cfg.branch || "main") + "/pendientes.json" });
-        }
-        urls.push({ label: "copia guardada junto a esta página", url: "data:application/json;base64,WwogIHsKICAgICJ0aXR1bG8iOiAiTcOpcml0byBVbml2ZXJzaXRhcmlvIENpZW5jaWFzIEh1bWFuYXMiLAogICAgImRldGFsbGUiOiAiTGxldmFyIHBhdGFzIHBhcmEgaW5zdGFsYXIgbWFtcGFyYXMgYW50ZXMgZGUgbGFzIDEwIiwKICAgICJ1cmdlbmNpYSI6ICJhbHRhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTEtMjYiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiB0cnVlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkluc3RhbGFjaW9uIDIganVlZ29zIG1hbXBhcmFzIiwKICAgICJkZXRhbGxlIjogImVuIHBhcmFuaWZvIHByZXNpZGl1bSAyLjAwcG0iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTEtMjciLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiB0cnVlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkNvbnZpdmVuY2lhIE5hdmlkZcOxYSIsCiAgICAiZGV0YWxsZSI6ICJQcm9kdWNjacOzbiBkZSBnYWZldGVzLCBjb3J0ZSBkZSBjb3JvcGxhc3QuLi4uIiwKICAgICJ1cmdlbmNpYSI6ICJtZWRpYSIsCiAgICAiZmVjaGFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiaG9yYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJmZWNoYUV2ZW50byI6ICIyMDI2LTEyLTA4IiwKICAgICJob3JhRXZlbnRvIjogbnVsbCwKICAgICJjb21wbGV0YWRvIjogZmFsc2UKICB9LAogIHsKICAgICJ0aXR1bG8iOiAiSW5zdGFsYWNpb24gTG9uYSBGYWMuIERlcG9ydGVzIiwKICAgICJkZXRhbGxlIjogIjk6MDAgYW0gQmFzdGlkb3IgbW9kdWxhciA0eDJtIiwKICAgICJ1cmdlbmNpYSI6ICJtZWRpYSIsCiAgICAiZmVjaGFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiaG9yYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJmZWNoYUV2ZW50byI6ICIyMDI2LTExLTI3IiwKICAgICJob3JhRXZlbnRvIjogbnVsbCwKICAgICJjb21wbGV0YWRvIjogdHJ1ZQogIH0sCiAgewogICAgInRpdHVsbyI6ICJJbnN0YWxhY2lvbiBDb25zZWpvIEdpbW5hc2lvIE1YTEkiLAogICAgImRldGFsbGUiOiAiLSBFc3RydWN0dXJhIFwiVVwiIFxuLSAxIFRvcnJlIEdkZS4iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogIjIwMjYtMTItMDciLAogICAgImhvcmFJbnN0YWxhY2lvbiI6ICIwOTowMCIsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0wOSIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIjR0byBJbmZvcm1lIFJlY3RvciBUZWF0cm8gTWV4aWNhbGkiLAogICAgImRldGFsbGUiOiAiLSA1IFRvcnJlcyBHcmFuZGVzLCAyIE1lZGlhbmFzXG4tIEdlc3Rpb25hciBUcm9xdWUgbyBKYWzDs24iLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogIjIwMjYtMTItMDgiLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0wOSIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIlBvc2FkYSBPU1JDSSIsCiAgICAiZGV0YWxsZSI6ICIiLAogICAgInVyZ2VuY2lhIjogImJhamEiLAogICAgImZlY2hhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0xMCIsCiAgICAiaG9yYUV2ZW50byI6ICIxNjowMCIsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkNlcmVtb25pYSBFc3BhY2lvIExpYnJlIGRlIEh1bW8iLAogICAgImRldGFsbGUiOiAiU2luIElORk8iLAogICAgInVyZ2VuY2lhIjogImJhamEiLAogICAgImZlY2hhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImhvcmFJbnN0YWxhY2lvbiI6IG51bGwsCiAgICAiZmVjaGFFdmVudG8iOiAiMjAyNi0xMi0xMCIsCiAgICAiaG9yYUV2ZW50byI6IG51bGwsCiAgICAiY29tcGxldGFkbyI6IGZhbHNlCiAgfSwKICB7CiAgICAidGl0dWxvIjogIkluYXVndXJhY2nDs24gVGFsbGVyIGRlIEVtcHJlbmRpbWllbnRvIiwKICAgICJkZXRhbGxlIjogIi0gQ2FtcHVzIE1leGljYWxpXG4tIDEgUGFyIGRlIG1hbXBhcmFzIiwKICAgICJ1cmdlbmNpYSI6ICJiYWphIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTItMTEiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiBmYWxzZQogIH0sCiAgewogICAgInRpdHVsbyI6ICJQb3NhZGEgR2VuZXJhbCIsCiAgICAiZGV0YWxsZSI6ICIiLAogICAgInVyZ2VuY2lhIjogIm1lZGlhIiwKICAgICJmZWNoYUluc3RhbGFjaW9uIjogbnVsbCwKICAgICJob3JhSW5zdGFsYWNpb24iOiBudWxsLAogICAgImZlY2hhRXZlbnRvIjogIjIwMjYtMTItMTgiLAogICAgImhvcmFFdmVudG8iOiBudWxsLAogICAgImNvbXBsZXRhZG8iOiBmYWxzZQogIH0KXQ==" });
-        urls.push({ label: "archivo local", url: "pendientes.json" });
-        return urls;
-      }
-      function setSync(state, msg) {
-        var bar = document.getElementById("syncBar");
-        var txt = document.getElementById("syncText");
-        if (!bar || !txt) return;
-        bar.classList.toggle("live", state === "live");
-        bar.classList.toggle("error", state === "error");
-        txt.innerHTML = msg;
-      }
-      function fetchBoardFrom(urls, idx) {
-        if (idx >= urls.length) return Promise.reject(new Error("sin fuente"));
-        return fetch(urls[idx].url + "?t=" + Date.now(), { cache: "no-store" }).then(function (res) {
-          if (!res.ok) throw new Error("sin archivo");
-          return res.json().then(function (data) { return { data: data, source: urls[idx].label }; });
-        }).catch(function () { return fetchBoardFrom(urls, idx + 1); });
-      }
-      function parseBoard(arr) {
-        if (!Array.isArray(arr)) return null;
-        var clean = [];
-        arr.forEach(function (x) {
-          if (!x || typeof x.titulo !== "string" || !x.titulo.trim()) return;
-          var u = ["alta", "media", "baja"].indexOf(x.urgencia) >= 0 ? x.urgencia : "media";
-          /* Compatibilidad: archivos viejos con fechaLimite se leen como fecha del evento si no traen una */
-          var legacyDue = typeof x.fechaLimite === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.fechaLimite) ? x.fechaLimite : null;
-          var evDate = x.fechaEvento || legacyDue;
-          clean.push(mk(x.titulo.trim().slice(0, 90), typeof x.detalle === "string" ? x.detalle.slice(0, 220) : "", u, !!x.completado, false, x.fechaInstalacion, x.horaInstalacion, evDate, x.horaEvento));
-        });
-        return clean;
-      }
-      function loadFromRepo(manual) {
-        if (!window.fetch) { firstLoadPending = false; render(); return; }
-        if (syncBusy) return;
-        syncBusy = true;
-        if (firstLoadPending) setSync("", "<strong>Vinculado a GitHub:</strong> conectando con TonyMoronyMuse/PendientesDDG…");
-        fetchBoardFrom(ghDataUrls(), 0).then(function (got) {
-          var clean = parseBoard(got.data);
-          firstLoadPending = false;
-          lastSyncAt = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          var isSavedCopy = got.source === "copia guardada junto a esta página" || got.source === "archivo local";
-          if (isSavedCopy) {
-            setSync("", "<strong>Vinculado a GitHub:</strong> el repo en vivo no respondió; se muestra la copia del tablero guardada en esta página (" + EMBEDDED_AT + "), leída a las " + lastSyncAt + " · se reintenta cada minuto.");
-          } else {
-            setSync("live", "<strong>Vinculado a GitHub:</strong> sincronizado desde " + esc(got.source) + " a las " + lastSyncAt + " · se revisa cada minuto.");
-          }
-          if (!clean) { render(); return; } /* incluye [] válido: tablero vacío, sin ejemplos */
-          if (dirty || editingId) { if (manual) toast("Tienes cambios sin subir: no se sobrescriben con lo de GitHub"); render(); return; } /* no pisar cambios del admin sin subir */
-          if (lastUploadTs && Date.now() - lastUploadTs < 180000) { render(); return; } /* Pages aún puede servir la versión anterior tras subir */
-          var incoming = JSON.stringify(clean.map(function (t) {
-            return { titulo: t.title, detalle: t.note, urgencia: t.urgency, fechaInstalacion: t.installDate || null, horaInstalacion: t.installTime || null, fechaEvento: t.eventDate || null, horaEvento: t.eventTime || null, completado: t.done };
-          }));
-          if (loadedFromFile && incoming === boardJSON()) { render(); return; } /* sin cambios */
-          tasks = clean;
-          loadedFromFile = true;
-          dirty = false;
-          render();
-          updateSaveBar();
-          if (manual) toast("Tablero actualizado desde GitHub");
-        }).catch(function () {
-          /* Ninguna fuente respondió: se queda visible la copia guardada
-             dentro de esta página; el tablero nunca se deja en blanco
-             por un fallo de lectura. */
-          firstLoadPending = false;
-          if (tasks.length) {
-            setSync("error", "<strong>Vinculado a GitHub:</strong> no se pudo leer el tablero del repo; se sigue mostrando la copia guardada en esta página (" + EMBEDDED_AT + "). Se reintenta en un minuto.");
-          } else {
-            setSync("error", "<strong>Vinculado a GitHub:</strong> no se pudo leer el tablero del repo. Se reintenta en un minuto.");
-          }
-          render();
-        }).then(function () { syncBusy = false; });
-      }
-      document.getElementById("btnSyncNow").addEventListener("click", function () { loadFromRepo(true); });
-      /* Arranque inmediato con la copia guardada en esta página: el
-         tablero se ve desde el primer instante y la lectura en vivo
-         de GitHub lo reemplaza solo si trae algo distinto. */
+      /* ---------- Arranque: copia local inmediata + Firebase en vivo ----------
+         Al abrir se muestra de inmediato la copia del tablero guardada
+         en esta página (los 10 pendientes reales, verificados contra el
+         pendientes.json del repo el 1 de diciembre de 2026) para que el
+         tablero nunca se vea vacío; en cuanto Firebase responde, su
+         versión en vivo la reemplaza y de ahí en adelante todo llega en
+         tiempo real, sin sondeos. */
       (function initFromEmbedded() {
-        var clean = parseBoard(EMBEDDED_BOARD);
+        var clean = itemsToTasks(EMBEDDED_BOARD);
         if (clean && clean.length) {
           tasks = clean;
+          lastBoardSent = boardJSON();
           loadedFromFile = true;
           firstLoadPending = false;
           render();
           updateSaveBar();
-          setSync("", "<strong>Vinculado a GitHub:</strong> mostrando la copia del tablero guardada en esta página (" + EMBEDDED_AT + "). Buscando la versión en vivo del repo…");
+          setSync("", "<strong>En vivo con Firebase:</strong> mostrando la copia del tablero guardada en esta página (" + EMBEDDED_AT + "). Conectando…");
         }
       })();
-      loadFromRepo();
-      setInterval(function () { loadFromRepo(); }, 60000);
+
+      /* SDK de Firebase con servidores de respaldo (gstatic, jsDelivr y
+         unpkg, en ese orden): si uno está bloqueado, lento o caído se
+         prueba el siguiente antes de rendirse — el mismo arreglo que
+         usa el chat ColabMuse. */
+      var FB_SDK_FILES = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"];
+      var FB_SDK_SOURCES = [
+        "https://www.gstatic.com/firebasejs/10.12.2/",
+        "https://cdn.jsdelivr.net/npm/firebase@10.12.2/",
+        "https://unpkg.com/firebase@10.12.2/"
+      ];
+      function fbSdkReady() {
+        return typeof firebase !== "undefined" && typeof firebase.initializeApp === "function" &&
+          typeof firebase.auth === "function" && typeof firebase.database === "function";
+      }
+      function fbLoadScript(src) {
+        return new Promise(function (resolve, reject) {
+          var s = document.createElement("script");
+          var done = false;
+          var timer = setTimeout(function () {
+            if (!done) { done = true; try { s.remove(); } catch (e) {} reject(new Error("timeout")); }
+          }, 15000);
+          s.onload = function () { if (!done) { done = true; clearTimeout(timer); resolve(); } };
+          s.onerror = function () { if (!done) { done = true; clearTimeout(timer); try { s.remove(); } catch (e) {} reject(new Error("error")); } };
+          s.src = src; s.async = false;
+          document.head.appendChild(s);
+        });
+      }
+      function fbLoadSdkFrom(idx) {
+        if (idx >= FB_SDK_SOURCES.length) return Promise.reject(new Error("sdk"));
+        var chain = Promise.resolve();
+        FB_SDK_FILES.forEach(function (f) {
+          chain = chain.then(function () { return fbLoadScript(FB_SDK_SOURCES[idx] + f); });
+        });
+        return chain.then(function () {
+          if (!fbSdkReady()) throw new Error("partial");
+        }).catch(function () { return fbLoadSdkFrom(idx + 1); });
+      }
+      var fbBootStarted = false;
+      function startFirebase() {
+        if (fbBootStarted) return;
+        fbBootStarted = true;
+        fbLoadSdkFrom(0).then(function () {
+          try { firebase.initializeApp(firebaseConfig); }
+          catch (e) { if (!firebase.apps || !firebase.apps.length) throw e; }
+          fbDb = firebase.database();
+          fbDb.ref(".info/connected").on("value", function (s) {
+            fbConnected = s.val() === true;
+            if (fbConnected && fbReady) setSyncLive();
+            else if (!fbConnected && fbReady) setSync("error", "<strong>En vivo con Firebase:</strong> conexión interrumpida; se muestra la última versión recibida y se reconecta solo.");
+            updateSaveBar();
+          });
+          firebase.auth().onAuthStateChanged(function (user) {
+            if (user) {
+              fbReady = true;
+              fbStatus("Conectado a Firebase (proyecto ColabMuse). El guardado es automático y los respaldos diarios están activos.", "ok");
+              if (!fbListening) {
+                fbListening = true;
+                fbDb.ref("pendientes/actual").on("value", onBoardSnapshot, function () {
+                  setSync("error", "<strong>En vivo con Firebase:</strong> no se pudo escuchar el tablero; se muestra la copia guardada en esta página (" + EMBEDDED_AT + ").");
+                });
+                fbDb.ref("pendientes/respaldos").on("value", onBackupsSnapshot);
+              }
+              updateSaveBar();
+            } else {
+              firebase.auth().signInAnonymously().catch(function () {
+                fbStatus("No se pudo iniciar la sesión anónima de Firebase: sin ella no se puede leer ni guardar el tablero.", "err");
+                setSync("error", "<strong>En vivo con Firebase:</strong> no se pudo iniciar sesión; se muestra la copia guardada en esta página (" + EMBEDDED_AT + ").");
+              });
+            }
+          });
+        }).catch(function () {
+          fbBootStarted = false;
+          setSync("error", "<strong>En vivo con Firebase:</strong> no se pudo cargar Firebase; se muestra la copia del tablero guardada en esta página (" + EMBEDDED_AT + "). Pulsa «Actualizar ahora» para reintentar.");
+          fbStatus("No se pudo cargar el SDK de Firebase desde ningún servidor. Revisa la conexión a internet.", "err");
+        });
+        /* Vigilante: si en 25 s aún no hay sesión, avisar sin rendirse:
+           la escucha se activa en cuanto la conexión llegue. */
+        setTimeout(function () {
+          if (!fbReady) {
+            setSync("error", "<strong>En vivo con Firebase:</strong> la conexión está tardando; se sigue mostrando la copia guardada en esta página (" + EMBEDDED_AT + ") y se sigue intentando.");
+          }
+        }, 25000);
+      }
+      document.getElementById("btnSyncNow").addEventListener("click", function () {
+        if (fbReady && fbDb) {
+          fbDb.ref("pendientes/actual").once("value").then(function (s) {
+            onBoardSnapshot(s);
+            toast("Tablero actualizado desde Firebase");
+          }).catch(function () { toast("No se pudo leer Firebase ahora mismo"); });
+        } else {
+          fbBootStarted = false;
+          startFirebase();
+          toast("Reintentando la conexión con Firebase…");
+        }
+      });
+      startFirebase();
+      /* Cada minuto: si el día cambió con la página abierta, se crea el
+         respaldo del nuevo día; si el de hoy ya está al corriente, no
+         hace nada. */
+      setInterval(function () { ensureDailyBackup(false); }, 60000);
     </script>
   </body>
 </html>
