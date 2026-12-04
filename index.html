@@ -1,0 +1,2022 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Pendientes DDG</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #edf0f4;
+        --bg-panel: #ffffff;
+        --surface: #ffffff;
+        --surface-2: #e3e8ef;
+        --ink: #131a22;
+        --ink-2: #4d5b6a;
+        --ink-3: #7c8a99;
+        --line: #d3dbe4;
+        --brand: #d99a2b;
+        --brand-ink: #6e4c04;
+        --alta: #cf222e;
+        --alta-bg: #fdecec;
+        --alta-ink: #8f1219;
+        --media: #d97706;
+        --media-bg: #fdf0dc;
+        --media-ink: #8a4b02;
+        --baja: #1e8a57;
+        --baja-bg: #e2f4ea;
+        --baja-ink: #0f5c39;
+        --overdue-bg: #fdecec;
+        --shadow: 0 1px 2px rgba(16, 24, 36, .06), 0 8px 24px rgba(16, 24, 36, .07);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #0d1116;
+          --bg-panel: #151b22;
+          --surface: #171e26;
+          --surface-2: #212b36;
+          --ink: #edf2f7;
+          --ink-2: #a5b4c4;
+          --ink-3: #71828f;
+          --line: #2a3644;
+          --brand: #e5aa3c;
+          --brand-ink: #f3cd85;
+          --alta: #ff6b63;
+          --alta-bg: #3d1f1f;
+          --alta-ink: #ffb3ad;
+          --media: #f5a83d;
+          --media-bg: #3d2d12;
+          --media-ink: #ffd08f;
+          --baja: #3ecf8e;
+          --baja-bg: #143327;
+          --baja-ink: #8fe6bd;
+          --overdue-bg: #3d1f1f;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.45;
+      }
+      button, input, textarea, select { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible {
+        outline: 3px solid var(--brand);
+        outline-offset: 2px;
+      }
+      [hidden] { display: none !important; }
+
+      /* ---------- Top bar ---------- */
+      .topbar {
+        position: sticky; top: 0; z-index: 20;
+        background: var(--bg-panel);
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar-in {
+        max-width: 1440px; margin: 0 auto;
+        padding: 14px 20px;
+        display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      }
+      .brand { flex: 1 1 auto; min-width: 220px; }
+      .brand h1 {
+        margin: 0; font-size: clamp(1.35rem, 2.6vw, 1.9rem);
+        font-weight: 900; letter-spacing: -.02em; line-height: 1.1;
+      }
+      .brand h1 .dot { color: var(--brand); }
+      .clockline {
+        margin: 3px 0 0; color: var(--ink-2); font-size: .95rem; font-weight: 600;
+        font-variant-numeric: tabular-nums; text-transform: capitalize;
+      }
+      .clockline #clock { color: var(--ink); font-weight: 800; }
+      .viewswitch {
+        display: flex; background: var(--surface-2); border-radius: 999px; padding: 4px; gap: 4px;
+      }
+      .vs-btn {
+        border: 0; background: transparent; color: var(--ink-2);
+        padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: .95rem;
+        min-height: 44px; display: inline-flex; align-items: center; gap: 8px;
+      }
+      .vs-btn svg { width: 17px; height: 17px; flex: none; }
+      .vs-btn.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+      .vs-btn .lockdot { width: 8px; height: 8px; border-radius: 50%; background: var(--baja); }
+
+      main { max-width: 1440px; margin: 0 auto; padding: 22px 20px 56px; }
+
+      /* ---------- Stats ---------- */
+      .stats {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px;
+      }
+      .stat {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 14px 18px; box-shadow: var(--shadow);
+      }
+      .stat .num { font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+      .stat .lbl { margin-top: 5px; color: var(--ink-2); font-weight: 600; font-size: .9rem; }
+      .stat.alert .num { color: var(--alta); }
+      .stat.today .num { color: var(--media); }
+
+      /* ---------- Board (exposición) ---------- */
+      .board {
+        display: grid; gap: 14px;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        align-items: start;
+      }
+      /* ---------- Separación por meses ---------- */
+      .month-nav {
+        display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 18px;
+      }
+      .month-nav[hidden] { display: none !important; }
+      .m-chip {
+        min-height: 38px; padding: 7px 14px; border-radius: 999px;
+        border: 1.5px solid var(--line); background: var(--surface);
+        font-weight: 700; font-size: .88rem; color: var(--ink-2);
+        display: inline-flex; align-items: center; gap: 7px; box-shadow: var(--shadow);
+      }
+      .m-chip .cnt {
+        background: var(--surface-2); color: var(--ink); border-radius: 999px;
+        padding: 1px 8px; font-size: .8rem; font-weight: 800; font-variant-numeric: tabular-nums;
+      }
+      .m-chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .m-chip.active .cnt { background: var(--brand); color: #1c1304; }
+      .month-group { margin-bottom: 26px; }
+      .month-group:last-child { margin-bottom: 6px; }
+      .month-head {
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        margin: 0 2px 12px; padding-bottom: 10px; border-bottom: 2px solid var(--line);
+      }
+      .month-head.is-current { border-bottom-color: var(--brand); }
+      .month-title {
+        margin: 0; font-size: 1.05rem; font-weight: 900; letter-spacing: -.01em;
+        text-transform: capitalize; display: flex; align-items: center; gap: 9px;
+      }
+      .month-title .m-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); flex: none; }
+      .month-head.is-past .month-title .m-dot { background: var(--alta); }
+      .month-head.is-nodate .month-title .m-dot { background: var(--ink-3); }
+      .month-meta { color: var(--ink-2); font-size: .88rem; font-weight: 600; }
+      .month-meta .over { color: var(--alta); font-weight: 800; }
+      .month-meta .today { color: var(--media-ink); font-weight: 800; }
+      .month-badge {
+        margin-left: auto; font-family: "Archivo Narrow", "Archivo", sans-serif;
+        font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+        padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); white-space: nowrap;
+      }
+      .month-head.is-current .month-badge { background: var(--media-bg); color: var(--media-ink); }
+      .month-board {
+        display: grid; gap: 14px;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        align-items: start;
+      }
+      .admin-month-head {
+        display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+        margin: 18px 2px 10px; padding-bottom: 8px; border-bottom: 2px solid var(--line);
+      }
+      .admin-month-head:first-child { margin-top: 2px; }
+      .admin-month-head.is-current { border-bottom-color: var(--brand); }
+      .admin-month-head h3 { margin: 0; font-size: 1rem; font-weight: 900; text-transform: capitalize; }
+      .admin-month-head span { color: var(--ink-3); font-weight: 600; font-size: .88rem; }
+      .admin-month-head .over { color: var(--alta); font-weight: 800; }
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 18px 20px 16px; position: relative; overflow: hidden;
+      }
+      .card::before {
+        content: ""; position: absolute; inset: 0 auto 0 0; width: 6px;
+        background: var(--baja);
+      }
+      .card.u-alta::before { background: var(--alta); }
+      .card.u-media::before { background: var(--media); }
+      .card.u-baja::before { background: var(--baja); }
+      .card.is-overdue { background: var(--overdue-bg); border-color: var(--alta); }
+      .card-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+      .pill {
+        font-family: "Archivo Narrow", "Archivo", sans-serif;
+        font-weight: 700; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase;
+        padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+      }
+      .pill.alta { background: var(--alta-bg); color: var(--alta-ink); }
+      .pill.media { background: var(--media-bg); color: var(--media-ink); }
+      .pill.baja { background: var(--baja-bg); color: var(--baja-ink); }
+      .due-chip {
+        margin-left: auto; font-weight: 700; font-size: .88rem; color: var(--ink-2);
+        font-variant-numeric: tabular-nums; white-space: nowrap;
+      }
+      .due-chip.overdue { color: var(--alta); font-weight: 800; }
+      .due-chip.today { color: var(--media-ink); font-weight: 800; }
+      .card h3 { margin: 0; font-size: 1.28rem; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; }
+      .card .note { margin: 8px 0 0; color: var(--ink-2); font-size: .98rem; overflow-wrap: anywhere; }
+      .card .duedate { margin: 12px 0 0; color: var(--ink-3); font-size: .88rem; font-weight: 600; }
+      .card .sched { margin: 12px 0 0; display: grid; gap: 5px; }
+      .card .sched p { margin: 0; font-size: .92rem; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+      .card .sched .sched-lbl {
+        font-family: "Archivo Narrow", "Archivo", sans-serif; font-size: .76rem; font-weight: 700;
+        letter-spacing: .06em; text-transform: uppercase; color: var(--brand-ink);
+        background: var(--media-bg); padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+      }
+      .card .sched p.evento .sched-lbl { background: var(--baja-bg); color: var(--baja-ink); }
+      .expo-foot { margin: 22px 2px 0; color: var(--ink-3); font-weight: 600; font-size: .95rem; }
+      .syncbar {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 11px 16px; margin-bottom: 18px;
+      }
+      .syncbar .sync-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-3); flex: none; }
+      .syncbar.live .sync-dot { background: var(--baja); }
+      .syncbar.error .sync-dot { background: var(--alta); }
+      .syncbar .sync-text { flex: 1 1 260px; font-weight: 700; font-size: .92rem; color: var(--ink-2); }
+      .syncbar .sync-text strong { color: var(--ink); }
+      .syncbar a { color: var(--brand-ink); font-weight: 800; text-decoration: none; white-space: nowrap; }
+      .syncbar a:hover { text-decoration: underline; }
+
+      .empty {
+        background: var(--surface); border: 1.5px dashed var(--line); border-radius: var(--radius);
+        padding: 44px 24px; text-align: center; color: var(--ink-2);
+      }
+      .empty strong { display: block; color: var(--ink); font-size: 1.2rem; font-weight: 800; margin-bottom: 6px; }
+
+      /* ---------- PIN gate ---------- */
+      .gate-wrap { max-width: 380px; margin: 30px auto 0; }
+      .gate {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); padding: 28px 26px 24px; text-align: center;
+      }
+      .gate h2 { margin: 0 0 6px; font-size: 1.3rem; font-weight: 800; }
+      .gate p { margin: 0 0 18px; color: var(--ink-2); font-size: .95rem; }
+      .pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; min-height: 18px; }
+      .pin-dots span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink-3); }
+      .pin-dots span.on { background: var(--brand); border-color: var(--brand); }
+      .gate.error .pin-dots span { border-color: var(--alta); background: var(--alta-bg); }
+      .gate-msg { min-height: 1.3em; color: var(--alta); font-weight: 700; font-size: .92rem; margin: 0 0 10px; }
+      .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .keypad button {
+        min-height: 56px; border-radius: 12px; border: 1px solid var(--line);
+        background: var(--surface-2); font-size: 1.3rem; font-weight: 800;
+      }
+      .keypad button:active { background: var(--brand); color: #161006; }
+      .keypad button.fn { font-size: .95rem; font-weight: 700; color: var(--ink-2); }
+      @keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(3px); } 30%, 50%, 70% { transform: translateX(-5px); } 40%, 60% { transform: translateX(5px); } }
+      .gate.shake { animation: shake .45s ease both; }
+      @media (prefers-reduced-motion: reduce) { .gate.shake { animation: none; } }
+
+      /* ---------- Admin ---------- */
+      .admin-grid { display: grid; grid-template-columns: 400px 1fr; gap: 18px; align-items: start; }
+      .panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 20px;
+      }
+      .panel h2 { margin: 0 0 14px; font-size: 1.12rem; font-weight: 800; }
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-weight: 700; font-size: .9rem; margin-bottom: 6px; }
+      .field input[type="text"], .field input[type="email"], .field input[type="number"], .field input[type="date"], .field input[type="time"], .field input[type="datetime-local"], .field input[type="password"], .field textarea {
+        width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--bg-panel); padding: 11px 12px; min-height: 46px;
+      }
+      .dt-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
+      .dt-grid .subfield label { font-size: .82rem; color: var(--ink-2); margin-bottom: 4px; }
+      .dt-hint { margin: 6px 0 0; color: var(--ink-3); font-size: .84rem; font-weight: 600; }
+      .field input.missing { border-color: var(--alta); background: var(--alta-bg); }
+      .gh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .gh-grid .field { margin-bottom: 10px; }
+      .gh-status { font-size: .9rem; font-weight: 700; margin: 8px 0 0; min-height: 1.3em; color: var(--ink-2); }
+      .gh-status.ok { color: var(--baja-ink); }
+      .gh-status.err { color: var(--alta); }
+      .gh-help { margin: 8px 0 0; color: var(--ink-3); font-size: .85rem; }
+      .gh-help a { color: var(--brand-ink); font-weight: 700; }
+      .backup-list { display: flex; flex-direction: column; gap: 8px; }
+      .backup-row {
+        border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+        display: flex; gap: 10px; align-items: center; background: var(--bg-panel);
+      }
+      .backup-row .b-body { flex: 1 1 auto; min-width: 0; }
+      .backup-row .b-t { font-weight: 800; font-size: .95rem; }
+      .backup-row .b-t .b-today { color: var(--media-ink); font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; margin-left: 5px; }
+      .backup-row .b-meta { color: var(--ink-2); font-size: .84rem; font-weight: 600; margin-top: 1px; }
+      .backup-row .acts { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+      .backup-row .icon-btn.confirm { background: var(--alta); border-color: var(--alta); color: #fff; }
+      .field textarea { min-height: 74px; resize: vertical; }
+      .urg-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .urg-picker button {
+        min-height: 46px; border-radius: 10px; border: 1.5px solid var(--line);
+        background: var(--bg-panel); font-weight: 800; font-size: .92rem;
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      }
+      .urg-picker button .sw { width: 11px; height: 11px; border-radius: 50%; }
+      .urg-picker button[data-u="alta"] .sw { background: var(--alta); }
+      .urg-picker button[data-u="media"] .sw { background: var(--media); }
+      .urg-picker button[data-u="baja"] .sw { background: var(--baja); }
+      .urg-picker button.sel[data-u="alta"] { background: var(--alta-bg); border-color: var(--alta); color: var(--alta-ink); }
+      .urg-picker button.sel[data-u="media"] { background: var(--media-bg); border-color: var(--media); color: var(--media-ink); }
+      .urg-picker button.sel[data-u="baja"] { background: var(--baja-bg); border-color: var(--baja); color: var(--baja-ink); }
+      .form-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+      .btn {
+        min-height: 46px; padding: 10px 18px; border-radius: 10px; border: 1.5px solid var(--line);
+        background: var(--surface-2); font-weight: 800; font-size: .95rem;
+        display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+      }
+      .btn.primary { background: var(--brand); border-color: var(--brand); color: #1c1304; flex: 1 1 auto; }
+      .btn.primary:hover { filter: brightness(1.06); }
+      .btn.danger { color: var(--alta); border-color: var(--alta); background: transparent; }
+      .btn.small { min-height: 40px; padding: 7px 13px; font-size: .88rem; border-radius: 9px; }
+      .btn.ghost { background: transparent; }
+
+      /* ---------- Barra de guardado ---------- */
+      .savebar {
+        display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 14px 18px; margin-bottom: 18px;
+      }
+      .savebar.dirty { border-color: var(--media); background: var(--media-bg); }
+      .savebar .save-status { flex: 1 1 220px; font-weight: 700; font-size: .95rem; color: var(--ink-2); }
+      .savebar .save-status strong { color: var(--ink); }
+      .savebar.dirty .save-status { color: var(--media-ink); }
+      .savebar .btn.primary { flex: 0 1 auto; min-width: 210px; }
+
+      .tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+      .scope-note {
+        margin: 0 0 16px; color: var(--ink-2); font-size: .9rem;
+        background: var(--surface-2); border-radius: 10px; padding: 11px 13px;
+      }
+      .scope-note strong { color: var(--ink); }
+      .pin-change { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin-top: 4px; }
+      .pin-change .field { margin: 0; flex: 1 1 140px; }
+      .pin-change input {
+        width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--bg-panel); padding: 10px 12px; min-height: 44px; letter-spacing: .3em;
+      }
+
+      .admin-list { display: flex; flex-direction: column; gap: 10px; }
+      .row {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        box-shadow: var(--shadow); padding: 13px 15px;
+        display: flex; gap: 12px; align-items: flex-start;
+      }
+      .row .sw { width: 12px; height: 12px; border-radius: 50%; margin-top: 6px; flex: none; }
+      .row .sw.alta { background: var(--alta); } .row .sw.media { background: var(--media); } .row .sw.baja { background: var(--baja); }
+      .row .body { flex: 1 1 auto; min-width: 0; }
+      .row .t { font-weight: 800; font-size: 1.02rem; overflow-wrap: anywhere; }
+      .row .meta { color: var(--ink-2); font-size: .88rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
+      .row .meta .over { color: var(--alta); font-weight: 800; }
+      .row .meta .today { color: var(--media-ink); font-weight: 800; }
+      .row.done { opacity: .62; }
+      .row.done .t { text-decoration: line-through; }
+      .row .acts { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+      .icon-btn {
+        min-width: 40px; min-height: 40px; border-radius: 9px; border: 1.5px solid var(--line);
+        background: var(--bg-panel); font-weight: 700; font-size: .85rem; padding: 6px 10px;
+      }
+      .icon-btn.done-btn { color: var(--baja-ink); border-color: var(--baja); }
+      .icon-btn.del { color: var(--alta); }
+      .icon-btn.del.confirm { background: var(--alta); border-color: var(--alta); color: #fff; }
+      .list-head { display: flex; align-items: baseline; gap: 10px; margin: 2px 2px 12px; }
+      .list-head h2 { margin: 0; font-size: 1.12rem; font-weight: 800; }
+      .list-head span { color: var(--ink-3); font-weight: 600; font-size: .9rem; }
+
+      /* ---------- Cuentas, sesión y vacaciones ---------- */
+      .session-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .session-box .who { font-weight: 600; font-size: .9rem; color: var(--ink-2); max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .session-box .who strong { color: var(--ink); font-weight: 800; }
+      .chip {
+        font-family: "Archivo Narrow", "Archivo", sans-serif; font-weight: 700; font-size: .74rem;
+        letter-spacing: .05em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+      }
+      .chip.admin { background: var(--media-bg); color: var(--media-ink); }
+      .chip.user { background: var(--surface-2); color: var(--ink-2); }
+      .chip.ok { background: var(--baja-bg); color: var(--baja-ink); }
+      .chip.pend { background: var(--media-bg); color: var(--media-ink); }
+      .chip.rej { background: var(--alta-bg); color: var(--alta-ink); }
+      .auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+      .auth-err { font-size: .9rem; font-weight: 700; margin: 10px 0 0; min-height: 1.3em; color: var(--alta); }
+      .gate-actions { margin-top: 16px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .vac-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
+      .row .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+      @media (max-width: 900px) { .auth-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 560px) { .session-box { width: 100%; } }
+
+      /* ---------- Toast ---------- */
+      #toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px);
+        background: var(--ink); color: var(--bg); font-weight: 700; font-size: .95rem;
+        padding: 12px 20px; border-radius: 999px; box-shadow: var(--shadow);
+        opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+        max-width: calc(100vw - 32px); text-align: center; z-index: 50;
+      }
+      #toast.show { opacity: 1; transform: translate(-50%, 0); }
+      @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+
+      /* ---------- Responsive ---------- */
+      @media (max-width: 900px) {
+        .admin-grid { grid-template-columns: 1fr; }
+        .stats { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (max-width: 560px) {
+        main { padding: 16px 12px 44px; }
+        .topbar-in { padding: 12px; }
+        .brand { min-width: 0; }
+        .viewswitch { width: 100%; }
+        .vs-btn { flex: 1 1 0; justify-content: center; padding: 10px 8px; }
+        .board, .month-board { grid-template-columns: 1fr; }
+        .month-badge { margin-left: 0; }
+        .row { flex-wrap: wrap; }
+        .row .acts { width: 100%; justify-content: flex-start; padding-left: 24px; }
+      }
+      /* TV / pantalla grande: tarjetas más legibles a distancia */
+      @media (min-width: 1600px) {
+        .board, .month-board { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); }
+        .card h3 { font-size: 1.55rem; }
+        .card .note { font-size: 1.1rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-in">
+        <div class="brand">
+          <h1>Pendientes DDG<span class="dot">.</span></h1>
+          <p class="clockline"><span id="clock">--:--</span> · <span id="dateline">—</span></p>
+        </div>
+        <nav class="viewswitch" aria-label="Cambiar vista">
+          <button class="vs-btn active" id="btnExpo" type="button" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            Exposición
+          </button>
+          <button class="vs-btn" id="btnVac" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            Vacaciones
+          </button>
+          <button class="vs-btn" id="btnAdmin" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            Administrador
+            <span class="lockdot" id="lockDot" hidden title="Sesión de administrador activa"></span>
+          </button>
+        </nav>
+        <div class="session-box" id="sessionBox"></div>
+      </div>
+    </header>
+
+    <main>
+      <!-- ================= EXPOSICIÓN ================= -->
+      <section id="viewExpo" aria-label="Pendientes DDG">
+        <div class="stats" id="stats">
+          <div class="stat"><div class="num" id="stTotal">0</div><div class="lbl">Pendientes activos</div></div>
+          <div class="stat alert"><div class="num" id="stOver">0</div><div class="lbl">Fecha pasada</div></div>
+          <div class="stat today"><div class="num" id="stToday">0</div><div class="lbl">Fecha hoy</div></div>
+          <div class="stat"><div class="num" id="stDone">0</div><div class="lbl">Completados</div></div>
+        </div>
+        <div class="syncbar" id="syncBar">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span class="sync-text" id="syncText"><strong>En vivo con Firebase:</strong> conectando…</span>
+          <button class="btn small" type="button" id="btnSyncNow">Actualizar ahora</button>
+        </div>
+        <div class="month-nav" id="monthNav" aria-label="Filtrar por mes" hidden></div>
+        <div id="board"></div>
+        <div class="empty" id="expoLoading">
+          <strong>Cargando pendientes…</strong>
+          Conectando con Firebase para traer el tablero en vivo.
+        </div>
+        <div class="empty" id="expoEmpty" hidden>
+          <strong>Sin pendientes activos</strong>
+          El tablero está al corriente. Los nuevos pendientes aparecen aquí en cuanto el administrador los agregue.
+        </div>
+        <p class="expo-foot" id="expoFoot"></p>
+      </section>
+
+      <!-- ================= ADMINISTRADOR ================= -->
+      <section id="viewAdmin" aria-label="Panel del administrador" hidden>
+        <!-- Acceso según la cuenta: el script muestra aquí el aviso que
+             corresponda (iniciar sesión, cuenta pendiente de aprobación
+             o solo administradores); el panel solo aparece para un
+             administrador con la sesión iniciada. -->
+        <div id="adminGate"></div>
+
+        <!-- Panel -->
+        <div id="adminPanel" hidden>
+          <div class="savebar" id="saveBar">
+            <p class="save-status" id="saveStatus" style="margin:0">Conectando con Firebase…</p>
+            <button class="btn primary" type="button" id="btnBackupNow">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16"/></svg>
+              <span>Guardar respaldo de hoy</span>
+            </button>
+          </div>
+          <div class="admin-grid">
+            <div>
+              <form class="panel" id="taskForm" autocomplete="off">
+                <h2 id="formTitle">Nuevo pendiente</h2>
+                <div class="field">
+                  <label for="fTitle">Título</label>
+                  <input type="text" id="fTitle" required maxlength="90" placeholder="Ej. Entregar reporte de la semana" />
+                </div>
+                <div class="field">
+                  <label for="fNote">Detalle <span style="color:var(--ink-3);font-weight:600">(opcional)</span></label>
+                  <textarea id="fNote" maxlength="220" placeholder="Notas, responsable, lugar…"></textarea>
+                </div>
+                <div class="field">
+                  <label>Urgencia</label>
+                  <div class="urg-picker" id="urgPicker" role="group" aria-label="Urgencia">
+                    <button type="button" data-u="alta"><span class="sw"></span>Alta</button>
+                    <button type="button" data-u="media" class="sel"><span class="sw"></span>Media</button>
+                    <button type="button" data-u="baja"><span class="sw"></span>Baja</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Instalación <span style="color:var(--ink-3);font-weight:600">(opcional)</span></label>
+                  <div class="dt-grid">
+                    <div class="subfield">
+                      <label for="fInstallDate">Fecha de instalación</label>
+                      <input type="date" id="fInstallDate" />
+                    </div>
+                    <div class="subfield">
+                      <label for="fInstallTime">Hora de instalación</label>
+                      <input type="time" id="fInstallTime" />
+                    </div>
+                  </div>
+                  <p class="dt-hint">Puedes poner solo la fecha y dejar la hora vacía.</p>
+                </div>
+                <div class="field">
+                  <label>Evento <span style="color:var(--ink-3);font-weight:600">(opcional)</span></label>
+                  <div class="dt-grid">
+                    <div class="subfield">
+                      <label for="fEventDate">Fecha del evento</label>
+                      <input type="date" id="fEventDate" />
+                    </div>
+                    <div class="subfield">
+                      <label for="fEventTime">Hora del evento</label>
+                      <input type="time" id="fEventTime" />
+                    </div>
+                  </div>
+                  <p class="dt-hint">Puedes poner solo la fecha y dejar la hora vacía.</p>
+                </div>
+                <div class="form-actions">
+                  <button class="btn primary" type="submit" id="submitBtn">Agregar al tablero</button>
+                  <button class="btn ghost" type="button" id="cancelEdit" hidden>Cancelar</button>
+                </div>
+              </form>
+
+                            <div class="panel" style="margin-top:18px">
+                <h2>Conexión en vivo y respaldos</h2>
+                <p class="scope-note">El tablero vive en <strong>Firebase Realtime Database</strong> (el mismo proyecto del chat ColabMuse): cada cambio se <strong>guarda solo, al instante</strong>, y aparece en todos los dispositivos sin recargar la página — ya no hace falta token de GitHub ni subir archivos. Además, la página guarda <strong>un respaldo automático por día</strong> con el estado del tablero; desde aquí puedes descargar el respaldo de un día o restaurar el tablero a como estaba ese día.</p>
+                <p class="gh-status" id="fbStatus" role="status">Conectando con Firebase…</p>
+                <div class="list-head" style="margin-top:16px"><h2 style="font-size:1rem">Respaldos diarios</h2><span id="backupCount"></span></div>
+                <div class="backup-list" id="backupList"></div>
+                <div class="empty" id="backupEmpty" style="padding:22px 16px">
+                  <strong>Aún no hay respaldos</strong>
+                  El primero se guarda solo en cuanto la página conecta con Firebase.
+                </div>
+              </div>
+
+              <div class="panel" style="margin-top:18px">
+                <h2>Tablero y dispositivos</h2>
+                <div class="tools">
+                  <button class="btn small" type="button" id="btnExport"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16"/></svg> Descargar JSON (respaldo)</button>
+                  <button class="btn small" type="button" id="btnImport"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M6.5 7.5 12 2l5.5 5.5M4 20h16"/></svg> Importar JSON</button>
+                  <input type="file" id="fileImport" accept="application/json,.json" hidden />
+                  <button class="btn small danger" type="button" id="btnWipe">Vaciar tablero</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="list-head"><h2>Pendientes</h2><span id="listCount"></span></div>
+              <div class="admin-list" id="adminList"></div>
+              <div class="empty" id="adminEmpty" hidden>
+                <strong>El tablero está vacío</strong>
+                Agrega el primer pendiente con el formulario.
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-grid" style="margin-top:18px">
+            <div>
+              <div class="panel">
+                <h2>Cuentas por aprobar</h2>
+                <div class="admin-list" id="pendingUsersList"></div>
+                <div class="empty" id="pendingUsersEmpty" style="padding:22px 16px">
+                  <strong>Sin cuentas en espera</strong>
+                  Cuando alguien cree una cuenta en el tablero, aparece aquí para aprobarla o rechazarla.
+                </div>
+              </div>
+              <div class="panel" style="margin-top:18px">
+                <h2>Usuarios del tablero</h2>
+                <div class="admin-list" id="usersList"></div>
+                <div class="empty" id="usersEmpty" style="padding:22px 16px" hidden>
+                  <strong>Aún no hay usuarios</strong>
+                  Las cuentas del tablero se listan aquí, con su rol y sus días de vacaciones confirmados.
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="panel">
+                <h2>Solicitudes de vacaciones</h2>
+                <div class="admin-list" id="vacAdminList"></div>
+                <div class="empty" id="vacAdminEmpty" style="padding:22px 16px">
+                  <strong>Sin solicitudes</strong>
+                  Las peticiones de días de vacaciones de los usuarios aparecen aquí para revisar si son correctas.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VACACIONES ================= -->
+      <section id="viewVac" aria-label="Control de días de vacaciones" hidden>
+        <div id="vacGate"></div>
+        <div id="vacMain" hidden>
+          <div class="vac-summary">
+            <div class="stat"><div class="num" id="vacConfirmed">0</div><div class="lbl">Días confirmados por el administrador</div></div>
+            <div class="stat today"><div class="num" id="vacPending">0</div><div class="lbl">Días en revisión</div></div>
+          </div>
+          <div class="auth-grid">
+            <form class="panel" id="vacForm" autocomplete="off">
+              <h2>Pedir la revisión de mis días</h2>
+              <div class="field">
+                <label for="fVacDias">¿Cuántos días de vacaciones tienes?</label>
+                <input type="number" id="fVacDias" min="1" max="365" step="1" required placeholder="Ej. 12" />
+              </div>
+              <div class="field">
+                <label for="fVacNota">Nota <span style="color:var(--ink-3);font-weight:600">(opcional)</span></label>
+                <input type="text" id="fVacNota" maxlength="120" placeholder="Ej. Los quiero tomar en diciembre" />
+              </div>
+              <div class="form-actions">
+                <button class="btn primary" type="submit">Enviar para revisión</button>
+              </div>
+              <p class="dt-hint">El administrador revisa si la cantidad es correcta y la aprueba o la rechaza; los días aprobados quedan guardados en tu control de vacaciones.</p>
+            </form>
+            <div>
+              <div class="list-head"><h2>Mis solicitudes</h2><span id="vacMyCount"></span></div>
+              <div class="admin-list" id="vacMyList"></div>
+              <div class="empty" id="vacMyEmpty" style="padding:22px 16px">
+                <strong>Sin solicitudes todavía</strong>
+                Envía cuántos días tienes y el administrador los revisa.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CUENTA ================= -->
+      <section id="viewCuenta" aria-label="Mi cuenta del tablero" hidden>
+        <div class="auth-grid" id="cuentaForms">
+          <form class="panel" id="loginForm" autocomplete="on">
+            <h2>Iniciar sesión</h2>
+            <div class="field">
+              <label for="fLoginEmail">Correo</label>
+              <input type="email" id="fLoginEmail" required autocomplete="email" placeholder="tucorreo@ejemplo.com" />
+            </div>
+            <div class="field">
+              <label for="fLoginPass">Contraseña</label>
+              <input type="password" id="fLoginPass" required autocomplete="current-password" placeholder="Tu contraseña" />
+            </div>
+            <div class="form-actions">
+              <button class="btn primary" type="submit">Entrar</button>
+            </div>
+            <p class="auth-err" id="loginErr" role="alert"></p>
+          </form>
+          <form class="panel" id="registerForm" autocomplete="off">
+            <h2>Crear cuenta</h2>
+            <div class="field">
+              <label for="fRegName">Nombre</label>
+              <input type="text" id="fRegName" required maxlength="60" autocomplete="name" placeholder="Tu nombre" />
+            </div>
+            <div class="field">
+              <label for="fRegEmail">Correo</label>
+              <input type="email" id="fRegEmail" required autocomplete="email" placeholder="tucorreo@ejemplo.com" />
+            </div>
+            <div class="field">
+              <label for="fRegPass">Contraseña</label>
+              <input type="password" id="fRegPass" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
+            </div>
+            <div class="form-actions">
+              <button class="btn primary" type="submit">Crear cuenta</button>
+            </div>
+            <p class="auth-err" id="regErr" role="alert"></p>
+            <p class="dt-hint">Al crearla, tu cuenta queda <strong>pendiente</strong>: un administrador del tablero debe aprobarla antes de que puedas usar la pestaña de vacaciones. Estas cuentas son solo de este tablero, independientes de las del chat ColabMuse.</p>
+          </form>
+        </div>
+        <div id="cuentaInfo" hidden></div>
+      </section>
+    </main>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      "use strict";
+
+      /* ---------- Utilidades de fecha ---------- */
+      var DAY = 86400000;
+      function startOfToday() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+      function toISODate(d) {
+        var m = String(d.getMonth() + 1).padStart(2, "0");
+        var day = String(d.getDate()).padStart(2, "0");
+        return d.getFullYear() + "-" + m + "-" + day;
+      }
+      function offsetISO(n) { var d = startOfToday(); d.setDate(d.getDate() + n); return toISODate(d); }
+      function parseISO(s) {
+        if (!s) return null;
+        var p = s.split("-");
+        return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      }
+      var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+      var MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+      var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+      /* ---------- Agrupación por mes (según fecha de orden) ---------- */
+      var SIN_FECHA_KEY = "sin-fecha";
+      function monthKeyOf(iso) {
+        if (!iso) return SIN_FECHA_KEY;
+        return iso.slice(0, 7); /* YYYY-MM */
+      }
+      function monthLabelOf(key) {
+        if (key === SIN_FECHA_KEY) return "Sin fecha";
+        var y = Number(key.slice(0, 4));
+        var m = Number(key.slice(5, 7)) - 1;
+        return MESES_LARGOS[m] + " " + y;
+      }
+      function monthShortLabelOf(key) {
+        if (key === SIN_FECHA_KEY) return "Sin fecha";
+        var y = Number(key.slice(0, 4));
+        var m = Number(key.slice(5, 7)) - 1;
+        var now = new Date();
+        var curKey = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+        if (key === curKey) return "Este mes · " + MESES_LARGOS[m];
+        return MESES_LARGOS[m] + (y !== now.getFullYear() ? " " + y : "");
+      }
+      function currentMonthKey() {
+        var n = new Date();
+        return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0");
+      }
+      /* Fecha que manda el orden: primero la de instalación;
+         si no tiene, la del evento. Sin ninguna, va al final. */
+      function effectiveDate(t) { return t.installDate || t.eventDate || null; }
+      function effectiveTime(t) { return t.installDate ? t.installTime : t.eventTime; }
+      function effectiveSortValue(t) {
+        var d = effectiveDate(t);
+        if (!d) return Infinity;
+        var base = parseISO(d).getTime();
+        var tm = effectiveTime(t);
+        if (isTimeStr(tm)) {
+          var p = tm.split(":");
+          base += Number(p[0]) * 3600000 + Number(p[1]) * 60000;
+        }
+        return base;
+      }
+      /* Agrupa una lista ya ordenada por mes, meses en orden cronológico
+         y «Sin fecha» siempre al final. El mes sale de la fecha de orden. */
+      function groupByMonth(list) {
+        var map = {};
+        var keys = [];
+        list.forEach(function (t) {
+          var k = monthKeyOf(effectiveDate(t));
+          if (!map[k]) { map[k] = []; keys.push(k); }
+          map[k].push(t);
+        });
+        keys.sort(function (a, b) {
+          if (a === SIN_FECHA_KEY) return 1;
+          if (b === SIN_FECHA_KEY) return -1;
+          return a < b ? -1 : a > b ? 1 : 0;
+        });
+        return keys.map(function (k) { return { key: k, label: monthLabelOf(k), items: map[k] }; });
+      }
+      function fmtDate(iso) {
+        var d = parseISO(iso); if (!d) return "";
+        return DIAS[d.getDay()] + " " + d.getDate() + " " + MESES[d.getMonth()] + " " + d.getFullYear();
+      }
+      /* Fecha y hora de instalación / evento: campos SEPARADOS y
+         siempre opcionales. La fecha es «YYYY-MM-DD» y la hora
+         «HH:MM»; se puede guardar solo la fecha sin hora específica.
+         Compatibilidad: valores viejos combinados «YYYY-MM-DDTHH:MM»
+         (fechaInstalacion / fechaEvento de versiones anteriores) se
+         separan al leerlos. */
+      function isDateStr(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+      function isTimeStr(s) { return typeof s === "string" && /^\d{2}:\d{2}/.test(s); }
+      function cleanDate(s) { return isDateStr(s) ? s : null; }
+      function cleanTime(s) { return isTimeStr(s) ? s.slice(0, 5) : null; }
+      /* Separa un valor guardado en {date, time}: acepta el formato
+         nuevo (fecha y hora en campos distintos) y el viejo combinado. */
+      function splitDateTime(dateVal, timeVal) {
+        var date = null, time = cleanTime(timeVal);
+        if (typeof dateVal === "string" && dateVal.indexOf("T") > 0) {
+          date = cleanDate(dateVal.slice(0, 10));
+          if (!time) time = cleanTime(dateVal.slice(11, 16));
+        } else {
+          date = cleanDate(dateVal);
+        }
+        return { date: date, time: time };
+      }
+      /* Muestra fecha sola si no hay hora; fecha + hora si hay ambas. */
+      function fmtDateTime(dateStr, timeStr) {
+        if (!isDateStr(dateStr)) return timeStr ? timeStr : "";
+        var d = parseISO(dateStr); if (!d) return "";
+        var base = DIAS[d.getDay()] + " " + d.getDate() + " " + MESES[d.getMonth()] + " " + d.getFullYear();
+        return isTimeStr(timeStr) ? base + " · " + timeStr.slice(0, 5) : base;
+      }
+      function hasSched(t) { return !!(t.installDate || t.installTime || t.eventDate || t.eventTime); }
+      function dueInfo(iso) {
+        if (!iso) return { label: "Sin fecha", cls: "", days: null };
+        var diff = Math.round((parseISO(iso) - startOfToday()) / DAY);
+        if (diff < 0) return { label: diff === -1 ? "Ayer" : "Hace " + (-diff) + " días", cls: "overdue", days: diff };
+        if (diff === 0) return { label: "Hoy", cls: "today", days: 0 };
+        if (diff === 1) return { label: "Mañana", cls: "", days: 1 };
+        return { label: "En " + diff + " días", cls: "", days: diff };
+      }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+
+      /* ---------- Estado (solo en memoria, esta pestaña) ---------- */
+      var URG = { alta: 0, media: 1, baja: 2 };
+      var URG_LABEL = { alta: "Alta", media: "Media", baja: "Baja" };
+      var seq = 0;
+      function mk(title, note, urgency, done, example, installDate, installTime, eventDate, eventTime) {
+        seq += 1;
+        var inst = splitDateTime(installDate, installTime);
+        var ev = splitDateTime(eventDate, eventTime);
+        return { id: "t" + seq, title: title, note: note || "", urgency: urgency, done: !!done, example: !!example, installDate: inst.date, installTime: inst.time, eventDate: ev.date, eventTime: ev.time };
+      }
+      /* Copia del tablero guardada DENTRO de esta página: es el
+         pendientes.json real del repo TonyMoronyMuse/PendientesDDG,
+         descargado el 1 de diciembre de 2026. Existe porque la copia
+         del espacio de trabajo aparecía vacía: el tablero dependía por
+         completo de leer el archivo en vivo desde GitHub, y cuando esa
+         lectura falla (sin red, lector bloqueado, Pages caído) no había
+         nada que mostrar. Con esta copia el tablero se ve siempre al
+         abrir, y la lectura en vivo de GitHub lo actualiza cuando sí
+         conecta. Al reconstruir esta página hay que refrescar la copia
+         con el pendientes.json vigente del repo. */
+      var EMBEDDED_BOARD = [{"titulo": "Mérito Universitario Ciencias Humanas", "detalle": "Llevar patas para instalar mamparas antes de las 10", "urgencia": "alta", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-11-26", "horaEvento": null, "completado": true}, {"titulo": "Instalacion 2 juegos mamparas", "detalle": "en paranifo presidium 2.00pm", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-11-27", "horaEvento": null, "completado": true}, {"titulo": "Convivencia Navideña", "detalle": "Producción de gafetes, corte de coroplast....", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-08", "horaEvento": null, "completado": false}, {"titulo": "Instalacion Lona Fac. Deportes", "detalle": "9:00 am Bastidor modular 4x2m", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-11-27", "horaEvento": null, "completado": true}, {"titulo": "Instalacion Consejo Gimnasio MXLI", "detalle": "- Estructura \"U\" \n- 1 Torre Gde.", "urgencia": "media", "fechaInstalacion": "2026-12-07", "horaInstalacion": "09:00", "fechaEvento": "2026-12-09", "horaEvento": null, "completado": false}, {"titulo": "4to Informe Rector Teatro Mexicali", "detalle": "- 5 Torres Grandes, 2 Medianas\n- Gestionar Troque o Jalón", "urgencia": "media", "fechaInstalacion": "2026-12-08", "horaInstalacion": null, "fechaEvento": "2026-12-09", "horaEvento": null, "completado": false}, {"titulo": "Posada OSRCI", "detalle": "", "urgencia": "baja", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-10", "horaEvento": "16:00", "completado": false}, {"titulo": "Ceremonia Espacio Libre de Humo", "detalle": "Sin INFO", "urgencia": "baja", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-10", "horaEvento": null, "completado": false}, {"titulo": "Inauguración Taller de Emprendimiento", "detalle": "- Campus Mexicali\n- 1 Par de mamparas", "urgencia": "baja", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-11", "horaEvento": null, "completado": false}, {"titulo": "Posada General", "detalle": "", "urgencia": "media", "fechaInstalacion": null, "horaInstalacion": null, "fechaEvento": "2026-12-18", "horaEvento": null, "completado": false}];
+      var EMBEDDED_AT = "1 de diciembre de 2026";
+      var tasks = [];
+      var firstLoadPending = true;
+      var editingId = null;
+      var formUrgency = "media";
+      var dirty = false;
+      var expoMonthFilter = "all"; /* "all" | YYYY-MM | sin-fecha */
+      var loadedFromFile = false;
+      var lastUploadAt = null;
+      var lastUploadTs = 0;
+      var uploading = false;
+
+      /* ---------- Reloj ---------- */
+      function tickClock() {
+        var now = new Date();
+        var hh = String(now.getHours()).padStart(2, "0");
+        var mm = String(now.getMinutes()).padStart(2, "0");
+        var ss = String(now.getSeconds()).padStart(2, "0");
+        document.getElementById("clock").textContent = hh + ":" + mm + ":" + ss;
+        document.getElementById("dateline").textContent =
+          DIAS[now.getDay()] + " " + now.getDate() + " de " + ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][now.getMonth()] + " de " + now.getFullYear();
+      }
+      tickClock();
+      setInterval(tickClock, 1000);
+
+      /* ---------- Toast ---------- */
+      var toastTimer = null;
+      function toast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+      }
+
+      /* ---------- Orden ----------
+         Por fecha de instalación; si un pendiente no tiene fecha de
+         instalación, manda su fecha del evento. Sin ninguna fecha, al
+         final. A igual fecha, por urgencia. Completados al final. */
+      function sortTasks(list) {
+        return list.slice().sort(function (a, b) {
+          if (a.done !== b.done) return a.done ? 1 : -1;
+          var ta = effectiveSortValue(a);
+          var tb = effectiveSortValue(b);
+          if (ta !== tb) return ta - tb;
+          if (URG[a.urgency] !== URG[b.urgency]) return URG[a.urgency] - URG[b.urgency];
+          return 0;
+        });
+      }
+
+      /* ---------- Render: Exposición (con separación por meses) ---------- */
+      function cardHTML(t) {
+        var di = dueInfo(effectiveDate(t));
+        var overdue = di.days !== null && di.days < 0;
+        return '<article class="card u-' + t.urgency + (overdue ? " is-overdue" : "") + '">' +
+          '<div class="card-top">' +
+            '<span class="pill ' + t.urgency + '">Urgencia ' + URG_LABEL[t.urgency] + "</span>" +
+            '<span class="due-chip ' + di.cls + '">' + esc(di.label) + "</span>" +
+          "</div>" +
+          "<h3>" + esc(t.title) + "</h3>" +
+          (t.note ? '<p class="note">' + esc(t.note) + "</p>" : "") +
+          (hasSched(t)
+            ? '<div class="sched">' +
+              ((t.installDate || t.installTime) ? '<p class="instalacion"><span class="sched-lbl">Instalación</span><span>' + esc(fmtDateTime(t.installDate, t.installTime)) + "</span></p>" : "") +
+              ((t.eventDate || t.eventTime) ? '<p class="evento"><span class="sched-lbl">Evento</span><span>' + esc(fmtDateTime(t.eventDate, t.eventTime)) + "</span></p>" : "") +
+            "</div>"
+            : "") +
+        "</article>";
+      }
+      function renderExpo() {
+        var active = tasks.filter(function (t) { return !t.done; });
+        var done = tasks.filter(function (t) { return t.done; });
+        var over = active.filter(function (t) { var d = dueInfo(effectiveDate(t)); return d.days !== null && d.days < 0; }).length;
+        var today = active.filter(function (t) { return dueInfo(effectiveDate(t)).days === 0; }).length;
+        document.getElementById("stTotal").textContent = active.length;
+        document.getElementById("stOver").textContent = over;
+        document.getElementById("stToday").textContent = today;
+        document.getElementById("stDone").textContent = done.length;
+
+        var sorted = sortTasks(active);
+        var groups = groupByMonth(sorted);
+        var curKey = currentMonthKey();
+
+        /* Si el mes filtrado ya no existe, volver a «Todos» */
+        if (expoMonthFilter !== "all" && !groups.some(function (g) { return g.key === expoMonthFilter; })) {
+          expoMonthFilter = "all";
+        }
+
+        /* Barra de meses: solo aparece si hay más de un mes con pendientes */
+        var nav = document.getElementById("monthNav");
+        if (groups.length > 1) {
+          nav.hidden = false;
+          var navHTML = '<button type="button" class="m-chip' + (expoMonthFilter === "all" ? " active" : "") + '" data-mkey="all">Todos los meses <span class="cnt">' + active.length + "</span></button>";
+          navHTML += groups.map(function (g) {
+            return '<button type="button" class="m-chip' + (expoMonthFilter === g.key ? " active" : "") + '" data-mkey="' + esc(g.key) + '">' + esc(monthShortLabelOf(g.key)) + ' <span class="cnt">' + g.items.length + "</span></button>";
+          }).join("");
+          nav.innerHTML = navHTML;
+        } else {
+          nav.hidden = true;
+          nav.innerHTML = "";
+        }
+
+        var visibleGroups = expoMonthFilter === "all" ? groups : groups.filter(function (g) { return g.key === expoMonthFilter; });
+
+        var board = document.getElementById("board");
+        board.innerHTML = visibleGroups.map(function (g) {
+          var gOver = g.items.filter(function (t) { var d = dueInfo(effectiveDate(t)); return d.days !== null && d.days < 0; }).length;
+          var gToday = g.items.filter(function (t) { return dueInfo(effectiveDate(t)).days === 0; }).length;
+          var isCurrent = g.key === curKey;
+          var isPast = g.key !== SIN_FECHA_KEY && g.key < curKey;
+          var isNoDate = g.key === SIN_FECHA_KEY;
+          var metaParts = [];
+          metaParts.push(g.items.length + (g.items.length === 1 ? " pendiente" : " pendientes"));
+          if (gOver) metaParts.push('<span class="over">' + gOver + (gOver === 1 ? " con fecha pasada" : " con fecha pasada") + "</span>");
+          if (gToday) metaParts.push('<span class="today">' + gToday + (gToday === 1 ? " con fecha hoy" : " con fecha hoy") + "</span>");
+          var badge = isNoDate ? "Sin fecha" : isCurrent ? "Mes actual" : isPast ? "Mes pasado" : "Próximo";
+          var headCls = "month-head" + (isCurrent ? " is-current" : "") + (isPast ? " is-past" : "") + (isNoDate ? " is-nodate" : "");
+          return '<section class="month-group" aria-label="' + esc(g.label) + '">' +
+            '<div class="' + headCls + '">' +
+              '<h2 class="month-title"><span class="m-dot" aria-hidden="true"></span>' + esc(g.label) + "</h2>" +
+              '<span class="month-meta">' + metaParts.join(" · ") + "</span>" +
+              '<span class="month-badge">' + badge + "</span>" +
+            "</div>" +
+            '<div class="month-board">' + g.items.map(cardHTML).join("") + "</div>" +
+          "</section>";
+        }).join("");
+        var loadingEl = document.getElementById("expoLoading");
+        if (loadingEl) loadingEl.hidden = !firstLoadPending;
+        document.getElementById("expoEmpty").hidden = firstLoadPending || sorted.length > 0;
+        document.getElementById("expoFoot").textContent = done.length
+          ? done.length + (done.length === 1 ? " pendiente completado" : " pendientes completados") + " · Actualizado " + new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })
+          : "";
+      }
+      document.getElementById("monthNav").addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-mkey]");
+        if (!b) return;
+        expoMonthFilter = b.getAttribute("data-mkey");
+        renderExpo();
+      });
+
+      /* ---------- Render: Admin (con separación por meses) ---------- */
+      function adminRowHTML(t) {
+        var eff = effectiveDate(t);
+        var di = dueInfo(eff);
+        var meta = "Urgencia " + URG_LABEL[t.urgency];
+        if (eff) {
+          meta += " · " + fmtDate(eff) + " · ";
+          if (t.done) meta += "completado";
+          else if (di.cls === "overdue") meta += '<span class="over">' + di.label + "</span>";
+          else if (di.cls === "today") meta += '<span class="today">' + di.label + "</span>";
+          else meta += di.label;
+        } else if (t.done) meta += " · completado";
+        return '<div class="row' + (t.done ? " done" : "") + '" data-id="' + t.id + '">' +
+          '<span class="sw ' + t.urgency + '"></span>' +
+          '<div class="body"><div class="t">' + esc(t.title) + "</div>" +
+          '<div class="meta">' + meta + "</div>" +
+          ((t.installDate || t.installTime) ? '<div class="meta">Instalación: ' + esc(fmtDateTime(t.installDate, t.installTime)) + "</div>" : "") +
+          ((t.eventDate || t.eventTime) ? '<div class="meta">Evento: ' + esc(fmtDateTime(t.eventDate, t.eventTime)) + "</div>" : "") +
+          (t.note ? '<div class="meta">' + esc(t.note) + "</div>" : "") + "</div>" +
+          '<div class="acts">' +
+            '<button type="button" class="icon-btn done-btn" data-act="toggle">' + (t.done ? "Reabrir" : "Hecho") + "</button>" +
+            '<button type="button" class="icon-btn" data-act="edit">Editar</button>' +
+            '<button type="button" class="icon-btn del" data-act="del">Borrar</button>' +
+          "</div></div>";
+      }
+      function renderAdmin() {
+        var list = document.getElementById("adminList");
+        var sorted = sortTasks(tasks);
+        document.getElementById("listCount").textContent =
+          tasks.filter(function (t) { return !t.done; }).length + " activos · " +
+          tasks.filter(function (t) { return t.done; }).length + " completados";
+        document.getElementById("adminEmpty").hidden = tasks.length > 0;
+        var curKey = currentMonthKey();
+        var groups = groupByMonth(sorted);
+        /* Si solo hay un mes (o el tablero está vacío), sin encabezados: lista simple */
+        if (groups.length <= 1) {
+          list.innerHTML = sorted.map(adminRowHTML).join("");
+          return;
+        }
+        list.innerHTML = groups.map(function (g) {
+          var act = g.items.filter(function (t) { return !t.done; }).length;
+          var dn = g.items.filter(function (t) { return t.done; }).length;
+          var gOver = g.items.filter(function (t) { return !t.done && dueInfo(effectiveDate(t)).days !== null && dueInfo(effectiveDate(t)).days < 0; }).length;
+          var parts = [];
+          parts.push(act + (act === 1 ? " activo" : " activos"));
+          if (dn) parts.push(dn + (dn === 1 ? " completado" : " completados"));
+          if (gOver) parts.push('<span class="over">' + gOver + (gOver === 1 ? " con fecha pasada" : " con fecha pasada") + "</span>");
+          var isCurrent = g.key === curKey;
+          return '<div class="admin-month-head' + (isCurrent ? " is-current" : "") + '"><h3>' + esc(g.label) + '</h3><span>' + parts.join(" · ") + (isCurrent ? " · mes actual" : "") + "</span></div>" +
+            g.items.map(adminRowHTML).join("");
+        }).join("");
+      }
+      function render() { renderExpo(); renderAdmin(); }
+
+      /* ---------- Estado de guardado ----------
+         Con Firebase no hay botón de guardar ni cambios «sin subir»:
+         cada cambio del administrador se escribe en la base en cuanto
+         se hace (persistToFirebase, más abajo) y esta barra solo
+         informa el estado de la conexión y del último guardado.
+         markDirty queda como el gancho que llaman el formulario y la
+         lista al cambiar algo: ahora significa «guardar ya». */
+      function updateSaveBar() {
+        var status = document.getElementById("saveStatus");
+        if (!status) return;
+        var bar = document.getElementById("saveBar");
+        if (bar) bar.classList.remove("dirty");
+        if (!fbReady) {
+          status.innerHTML = "<strong>Conectando con Firebase…</strong> Mientras tanto se muestra la copia del tablero guardada en esta página.";
+        } else if (!fbConnected) {
+          status.innerHTML = "<strong>Sin conexión por ahora.</strong> Los cambios se ven en esta pantalla y se suben solos en cuanto vuelva la conexión.";
+        } else {
+          status.innerHTML = "<strong>Guardado automático activo.</strong> Cada cambio se guarda al instante en Firebase y aparece en todos los dispositivos." +
+            (lastSavedAt ? " Último guardado: " + lastSavedAt + "." : "") +
+            (lastBackupLabel ? " Respaldo de hoy " + lastBackupLabel + "." : "");
+        }
+      }
+      function markDirty() { persistToFirebase(); }
+
+      /* ---------- Cambio de vista ---------- */
+      var viewExpo = document.getElementById("viewExpo");
+      var viewAdmin = document.getElementById("viewAdmin");
+      var viewVac = document.getElementById("viewVac");
+      var viewCuenta = document.getElementById("viewCuenta");
+      function showView(which) {
+        viewExpo.hidden = which !== "expo";
+        viewAdmin.hidden = which !== "admin";
+        viewVac.hidden = which !== "vac";
+        viewCuenta.hidden = which !== "cuenta";
+        document.getElementById("btnExpo").classList.toggle("active", which === "expo");
+        document.getElementById("btnAdmin").classList.toggle("active", which === "admin");
+        document.getElementById("btnVac").classList.toggle("active", which === "vac");
+        document.getElementById("btnExpo").setAttribute("aria-pressed", String(which === "expo"));
+        document.getElementById("btnAdmin").setAttribute("aria-pressed", String(which === "admin"));
+        document.getElementById("btnVac").setAttribute("aria-pressed", String(which === "vac"));
+        if (which === "admin") renderAccess();
+        if (which === "vac") renderVac();
+        if (which === "cuenta") renderCuenta();
+      }
+      document.getElementById("btnExpo").addEventListener("click", function () { showView("expo"); });
+      document.getElementById("btnAdmin").addEventListener("click", function () { showView("admin"); });
+      document.getElementById("btnVac").addEventListener("click", function () { showView("vac"); });
+      /* Botones «Ir a…» dentro de los avisos de acceso y de Mi cuenta */
+      document.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-go]");
+        if (b) showView(b.getAttribute("data-go"));
+      });
+
+      /* ---------- Cuentas de usuario (correo y contraseña) ----------
+         Las cuentas del tablero son SOLO del tablero: aunque viven en
+         el mismo proyecto de Firebase que el chat ColabMuse, los
+         perfiles, el rol y la aprobación se guardan aparte, bajo
+         «pendientes/usuarios», y se deciden solo aquí — una cuenta
+         del chat no es usuaria del tablero ni al revés.
+           pendientes/usuarios/<uid>  → { nombre, correo, rol, estado, creadoEn }
+                                        rol: «usuario» | «admin»
+                                        estado: «pendiente» | «aprobado» | «rechazado»
+           pendientes/vacaciones/<id> → { uid, nombre, correo, dias, nota, estado, creadoEn }
+         Alguien se registra con correo y contraseña y su cuenta queda
+         «pendiente»: sin aprobación no puede usar Vacaciones ni el
+         panel. La PRIMERA cuenta creada en el tablero queda aprobada
+         como administradora (arranque, para que nunca falte un admin);
+         de ahí en adelante un admin aprueba o rechaza cuentas, puede
+         hacer admin a otro usuario, quitarle el rol y borrar
+         usuarios. El PIN anterior desaparece: el panel ahora se abre
+         con la cuenta de administrador. La vista de exposición sigue
+         pública con la sesión anónima de lectura de siempre. */
+      var currentUser = null;  /* usuario con correo; null si es la sesión anónima de lectura */
+      var myProfile = null;    /* perfil propio en pendientes/usuarios/<uid> */
+      var profileRef = null;
+      var usersCache = {};     /* uid -> perfil, todos los usuarios del tablero */
+      var vacCache = {};       /* id -> solicitud de vacaciones */
+      var userDelArm = {};
+
+      function isAdminUser() { return !!(myProfile && myProfile.estado === "aprobado" && myProfile.rol === "admin"); }
+      function isApprovedUser() { return !!(myProfile && myProfile.estado === "aprobado"); }
+      function estadoChip(p) {
+        if (!p) return "";
+        if (p.estado === "aprobado") return '<span class="chip ok">Aprobado</span>';
+        if (p.estado === "rechazado") return '<span class="chip rej">Rechazado</span>';
+        return '<span class="chip pend">Pendiente</span>';
+      }
+      function rolChip(p) {
+        return p && p.rol === "admin" ? '<span class="chip admin">Admin</span>' : '<span class="chip user">Usuario</span>';
+      }
+      function fmtFecha(ts) {
+        if (!ts) return "";
+        return new Date(ts).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
+      }
+      function confirmedDays(uid) {
+        var sum = 0;
+        Object.keys(vacCache).forEach(function (k) {
+          var v = vacCache[k];
+          if (v && v.uid === uid && v.estado === "aprobado") sum += Number(v.dias) || 0;
+        });
+        return sum;
+      }
+      function adminCount() {
+        return Object.keys(usersCache).filter(function (uid) {
+          var p = usersCache[uid];
+          return p && p.rol === "admin" && p.estado === "aprobado";
+        }).length;
+      }
+      function gateHTML(title, text, btnLabel) {
+        return '<div class="empty"><strong>' + esc(title) + "</strong>" + esc(text) +
+          (btnLabel ? '<div class="gate-actions"><button type="button" class="btn primary" data-go="cuenta" style="flex:0 1 auto">' + esc(btnLabel) + "</button></div>" : "") + "</div>";
+      }
+      /* Aviso según el estado de la cuenta, compartido por las
+         pestañas de Vacaciones y Administrador. Devuelve "" cuando la
+         cuenta puede pasar (aprobada, y admin si se pide). */
+      function accountGateHTML(needAdmin) {
+        if (!currentUser) return gateHTML("Inicia sesión para continuar", "Entra con tu cuenta del tablero o crea una nueva. Al crearla queda pendiente de aprobación de un administrador.", "Ir a iniciar sesión");
+        if (!myProfile) return gateHTML("Tu cuenta no tiene perfil en el tablero", "Pudo haber sido borrada por un administrador. Cierra sesión y crea una cuenta nueva para volver a pedir acceso.", "");
+        if (myProfile.estado === "pendiente") return gateHTML("Tu cuenta está pendiente de aprobación", "Un administrador del tablero debe aprobarla antes de que puedas usar esta parte. Inténtalo de nuevo cuando esté aprobada.", "");
+        if (myProfile.estado === "rechazado") return gateHTML("Tu cuenta fue rechazada", "Un administrador rechazó tu registro al tablero. Si crees que es un error, habla con el administrador.", "");
+        if (needAdmin && !isAdminUser()) return gateHTML("Solo administradores", "Tu cuenta está aprobada, pero esta parte es solo para los administradores del tablero.", "");
+        return "";
+      }
+      function doSignOut() {
+        if (typeof firebase === "undefined" || !firebase.auth) return;
+        firebase.auth().signOut().then(function () { toast("Sesión cerrada"); showView("expo"); });
+      }
+      document.addEventListener("click", function (e) {
+        if (e.target.closest("#btnSignOut, #btnSignOut2")) doSignOut();
+      });
+
+      function renderSession() {
+        var box = document.getElementById("sessionBox");
+        if (!box) return;
+        if (currentUser) {
+          var name = myProfile && myProfile.nombre ? myProfile.nombre : (currentUser.email || "Mi cuenta");
+          box.innerHTML = '<span class="who"><strong>' + esc(name) + "</strong></span>" +
+            (myProfile ? rolChip(myProfile) + estadoChip(myProfile) : "") +
+            '<button type="button" class="btn small ghost" id="btnSignOut">Salir</button>';
+        } else {
+          box.innerHTML = '<button type="button" class="btn small" data-go="cuenta">Iniciar sesión</button>' +
+            '<button type="button" class="btn small ghost" data-go="cuenta">Crear cuenta</button>';
+        }
+      }
+      function renderCuenta() {
+        var forms = document.getElementById("cuentaForms");
+        var info = document.getElementById("cuentaInfo");
+        if (!forms || !info) return;
+        if (!currentUser) { forms.hidden = false; info.hidden = true; info.innerHTML = ""; return; }
+        forms.hidden = true;
+        info.hidden = false;
+        var body = "";
+        if (!myProfile) body = "<p>Esta cuenta no tiene perfil en el tablero (pudo haber sido borrada por un administrador). Cierra sesión y crea una cuenta nueva para volver a pedir acceso.</p>";
+        else if (myProfile.estado === "pendiente") body = "<p>Tu cuenta está <strong>pendiente de aprobación</strong>. En cuanto un administrador la apruebe podrás usar la pestaña de vacaciones.</p>";
+        else if (myProfile.estado === "rechazado") body = "<p>Tu registro fue <strong>rechazado</strong> por un administrador del tablero.</p>";
+        else body = "<p>Tu cuenta está aprobada." + (isAdminUser() ? " Eres <strong>administrador</strong>: desde la pestaña Administrador apruebas cuentas, revisas las vacaciones y gestionas a los usuarios." : "") + "</p>";
+        info.innerHTML = '<div class="panel" style="max-width:640px"><h2>Mi cuenta</h2>' +
+          (myProfile && myProfile.nombre ? '<p style="margin:0 0 4px"><strong>' + esc(myProfile.nombre) + "</strong></p>" : "") +
+          '<p style="margin:0 0 12px;color:var(--ink-2)">' + esc(currentUser.email || "") + "</p>" +
+          (myProfile ? '<p style="margin:0 0 14px;display:flex;gap:6px;flex-wrap:wrap">' + rolChip(myProfile) + estadoChip(myProfile) + "</p>" : "") +
+          body +
+          '<div class="gate-actions" style="justify-content:flex-start">' +
+            (isApprovedUser() ? '<button type="button" class="btn small" data-go="vac">Ir a Vacaciones</button>' : "") +
+            (isAdminUser() ? '<button type="button" class="btn small" data-go="admin">Ir al panel de administrador</button>' : "") +
+            '<button type="button" class="btn small ghost" id="btnSignOut2">Cerrar sesión</button>' +
+          "</div></div>";
+      }
+      function renderAccess() {
+        var gate = document.getElementById("adminGate");
+        var panel = document.getElementById("adminPanel");
+        if (!gate || !panel) return;
+        document.getElementById("lockDot").hidden = !isAdminUser();
+        var g = accountGateHTML(true);
+        if (g) { panel.hidden = true; gate.innerHTML = g; return; }
+        gate.innerHTML = "";
+        panel.hidden = false;
+        renderUsersAdmin();
+        renderVacAdmin();
+      }
+
+      /* ---------- Vacaciones: vista del usuario ---------- */
+      function renderVac() {
+        var gate = document.getElementById("vacGate");
+        var main = document.getElementById("vacMain");
+        if (!gate || !main) return;
+        var g = accountGateHTML(false);
+        if (g) { main.hidden = true; gate.innerHTML = g; return; }
+        gate.innerHTML = "";
+        main.hidden = false;
+        var mine = Object.keys(vacCache).map(function (k) {
+          var v = vacCache[k] || {};
+          return { id: k, uid: v.uid, dias: v.dias, nota: v.nota, estado: v.estado, creadoEn: v.creadoEn };
+        }).filter(function (v) { return v.uid === currentUser.uid; })
+          .sort(function (a, b) { return (b.creadoEn || 0) - (a.creadoEn || 0); });
+        var conf = 0, pend = 0;
+        mine.forEach(function (v) {
+          if (v.estado === "aprobado") conf += Number(v.dias) || 0;
+          else if (v.estado === "pendiente") pend += Number(v.dias) || 0;
+        });
+        document.getElementById("vacConfirmed").textContent = conf;
+        document.getElementById("vacPending").textContent = pend;
+        document.getElementById("vacMyCount").textContent = mine.length ? mine.length + (mine.length === 1 ? " solicitud" : " solicitudes") : "";
+        document.getElementById("vacMyEmpty").hidden = mine.length > 0;
+        document.getElementById("vacMyList").innerHTML = mine.map(function (v) {
+          var d = Number(v.dias) || 0;
+          return '<div class="row"><div class="body"><div class="t">' + d + (d === 1 ? " día" : " días") + "</div>" +
+            '<div class="meta">' + esc(fmtFecha(v.creadoEn)) + (v.nota ? " · " + esc(v.nota) : "") + "</div>" +
+            '<div class="chips">' + estadoChip(v) + "</div></div></div>";
+        }).join("");
+      }
+      document.getElementById("vacForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!currentUser || !isApprovedUser()) { toast("Tu cuenta aún no está aprobada"); return; }
+        if (!fbDb || !fbReady) { toast("Aún no hay conexión con Firebase"); return; }
+        var dias = parseInt(document.getElementById("fVacDias").value, 10);
+        if (!(dias >= 1 && dias <= 365)) { toast("Escribe cuántos días tienes (de 1 a 365)"); return; }
+        var nota = document.getElementById("fVacNota").value.trim();
+        fbDb.ref("pendientes/vacaciones").push({
+          uid: currentUser.uid, nombre: myProfile.nombre || "", correo: currentUser.email || "",
+          dias: dias, nota: nota, estado: "pendiente", creadoEn: Date.now()
+        }).then(function () {
+          document.getElementById("vacForm").reset();
+          toast("Solicitud enviada: el administrador la revisará");
+        }).catch(function () { toast("No se pudo enviar la solicitud. Revisa la conexión."); });
+      });
+
+      /* ---------- Admin: cuentas por aprobar y usuarios ---------- */
+      function userRowHTML(uid, p) {
+        var isMe = currentUser && uid === currentUser.uid;
+        var days = confirmedDays(uid);
+        var acts = "";
+        if (p.estado === "pendiente") {
+          acts += '<button type="button" class="icon-btn done-btn" data-uact="approve" data-uid="' + esc(uid) + '">Aprobar</button>';
+          acts += '<button type="button" class="icon-btn del" data-uact="reject" data-uid="' + esc(uid) + '">Rechazar</button>';
+        } else if (p.estado === "rechazado") {
+          acts += '<button type="button" class="icon-btn done-btn" data-uact="approve" data-uid="' + esc(uid) + '">Aprobar</button>';
+        }
+        if (p.estado === "aprobado") {
+          if (p.rol === "admin") acts += '<button type="button" class="icon-btn" data-uact="demote" data-uid="' + esc(uid) + '">Quitar admin</button>';
+          else acts += '<button type="button" class="icon-btn" data-uact="promote" data-uid="' + esc(uid) + '">Hacer admin</button>';
+        }
+        if (!isMe) {
+          acts += '<button type="button" class="icon-btn del' + (userDelArm[uid] ? " confirm" : "") + '" data-uact="del" data-uid="' + esc(uid) + '">' + (userDelArm[uid] ? "¿Borrar?" : "Borrar") + "</button>";
+        }
+        return '<div class="row"><div class="body"><div class="t">' + esc(p.nombre || "(sin nombre)") + (isMe ? " (tú)" : "") + "</div>" +
+          '<div class="meta">' + esc(p.correo || "") + (p.creadoEn ? " · registrado el " + esc(fmtFecha(p.creadoEn)) : "") + " · " + days + (days === 1 ? " día confirmado" : " días confirmados") + "</div>" +
+          '<div class="chips">' + rolChip(p) + estadoChip(p) + "</div></div>" +
+          (acts ? '<div class="acts">' + acts + "</div>" : "") + "</div>";
+      }
+      function renderUsersAdmin() {
+        var pendWrap = document.getElementById("pendingUsersList");
+        if (!pendWrap) return;
+        var entries = Object.keys(usersCache).map(function (uid) { return { uid: uid, p: usersCache[uid] }; })
+          .filter(function (e) { return e.p && typeof e.p === "object"; })
+          .sort(function (a, b) { return (a.p.creadoEn || 0) - (b.p.creadoEn || 0); });
+        var pend = entries.filter(function (e) { return e.p.estado === "pendiente"; });
+        document.getElementById("pendingUsersEmpty").hidden = pend.length > 0;
+        pendWrap.innerHTML = pend.map(function (e) { return userRowHTML(e.uid, e.p); }).join("");
+        document.getElementById("usersEmpty").hidden = entries.length > 0;
+        document.getElementById("usersList").innerHTML = entries.map(function (e) { return userRowHTML(e.uid, e.p); }).join("");
+      }
+      function onUserAction(e) {
+        var btn = e.target.closest("button[data-uact]");
+        if (!btn || !isAdminUser() || !fbDb) return;
+        var uid = btn.getAttribute("data-uid");
+        var act = btn.getAttribute("data-uact");
+        var p = usersCache[uid];
+        if (!p) return;
+        var ref = fbDb.ref("pendientes/usuarios/" + uid);
+        if (act === "approve") {
+          ref.update({ estado: "aprobado" }).then(function () { toast("Cuenta aprobada: " + (p.correo || "")); });
+        } else if (act === "reject") {
+          ref.update({ estado: "rechazado" }).then(function () { toast("Cuenta rechazada: " + (p.correo || "")); });
+        } else if (act === "promote") {
+          ref.update({ rol: "admin" }).then(function () { toast((p.nombre || p.correo || "El usuario") + " ahora es administrador"); });
+        } else if (act === "demote") {
+          if (adminCount() <= 1) { toast("Debe quedar al menos un administrador en el tablero"); return; }
+          ref.update({ rol: "usuario" }).then(function () { toast("Rol de administrador retirado a " + (p.nombre || p.correo || "el usuario")); });
+        } else if (act === "del") {
+          if (currentUser && uid === currentUser.uid) { toast("No puedes borrar tu propia cuenta"); return; }
+          if (p.rol === "admin" && p.estado === "aprobado" && adminCount() <= 1) { toast("No se puede borrar al único administrador"); return; }
+          if (userDelArm[uid]) {
+            delete userDelArm[uid];
+            ref.remove().then(function () { toast("Usuario borrado del tablero"); });
+          } else {
+            userDelArm[uid] = true;
+            renderUsersAdmin();
+            setTimeout(function () { if (userDelArm[uid]) { delete userDelArm[uid]; renderUsersAdmin(); } }, 3000);
+          }
+        }
+      }
+      document.getElementById("pendingUsersList").addEventListener("click", onUserAction);
+      document.getElementById("usersList").addEventListener("click", onUserAction);
+
+      /* ---------- Admin: revisión de vacaciones ---------- */
+      function renderVacAdmin() {
+        var wrap = document.getElementById("vacAdminList");
+        if (!wrap) return;
+        var entries = Object.keys(vacCache).map(function (k) { return { id: k, v: vacCache[k] || {} }; })
+          .sort(function (a, b) {
+            var pa = a.v.estado === "pendiente" ? 0 : 1;
+            var pb = b.v.estado === "pendiente" ? 0 : 1;
+            if (pa !== pb) return pa - pb;
+            return (b.v.creadoEn || 0) - (a.v.creadoEn || 0);
+          });
+        document.getElementById("vacAdminEmpty").hidden = entries.length > 0;
+        wrap.innerHTML = entries.map(function (e) {
+          var v = e.v;
+          var d = Number(v.dias) || 0;
+          var acts = "";
+          if (v.estado === "pendiente") {
+            acts = '<div class="acts"><button type="button" class="icon-btn done-btn" data-vact="approve" data-vid="' + esc(e.id) + '">Aprobar</button>' +
+              '<button type="button" class="icon-btn del" data-vact="reject" data-vid="' + esc(e.id) + '">Rechazar</button></div>';
+          }
+          return '<div class="row"><div class="body"><div class="t">' + esc(v.nombre || v.correo || "Usuario") + " · " + d + (d === 1 ? " día" : " días") + "</div>" +
+            '<div class="meta">' + esc(v.correo || "") + (v.creadoEn ? " · " + esc(fmtFecha(v.creadoEn)) : "") + (v.nota ? " · " + esc(v.nota) : "") + "</div>" +
+            '<div class="chips">' + estadoChip(v) + "</div></div>" + acts + "</div>";
+        }).join("");
+      }
+      document.getElementById("vacAdminList").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-vact]");
+        if (!btn || !isAdminUser() || !fbDb) return;
+        var aprobado = btn.getAttribute("data-vact") === "approve";
+        fbDb.ref("pendientes/vacaciones/" + btn.getAttribute("data-vid")).update({
+          estado: aprobado ? "aprobado" : "rechazado", revisadoEn: Date.now(), revisadoPor: currentUser.email || ""
+        }).then(function () { toast(aprobado ? "Solicitud de vacaciones aprobada" : "Solicitud de vacaciones rechazada"); });
+      });
+
+      /* ---------- Iniciar sesión y crear cuenta ---------- */
+      function authErrMsg(err) {
+        var c = err && err.code ? err.code : "";
+        if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found") return "Correo o contraseña incorrectos.";
+        if (c === "auth/email-already-in-use") return "Ese correo ya tiene una cuenta. Inicia sesión con ella.";
+        if (c === "auth/weak-password") return "La contraseña debe tener al menos 6 caracteres.";
+        if (c === "auth/invalid-email") return "El correo no tiene un formato válido.";
+        if (c === "auth/too-many-requests") return "Demasiados intentos. Espera un momento y vuelve a intentarlo.";
+        if (c === "auth/operation-not-allowed") return "El acceso con correo y contraseña aún no está activado en Firebase.";
+        if (c === "auth/network-request-failed") return "Sin conexión con Firebase. Revisa tu internet.";
+        return "No se pudo completar. Inténtalo de nuevo.";
+      }
+      function fbAuthReady(errEl) {
+        if (typeof firebase === "undefined" || !firebase.auth || !fbDb) {
+          errEl.textContent = "Firebase aún está cargando. Espera unos segundos e inténtalo de nuevo.";
+          return false;
+        }
+        return true;
+      }
+      document.getElementById("loginForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var errEl = document.getElementById("loginErr");
+        errEl.textContent = "";
+        if (!fbAuthReady(errEl)) return;
+        var email = document.getElementById("fLoginEmail").value.trim();
+        var pass = document.getElementById("fLoginPass").value;
+        firebase.auth().signInWithEmailAndPassword(email, pass).then(function () {
+          document.getElementById("loginForm").reset();
+          toast("Sesión iniciada");
+        }).catch(function (err) { errEl.textContent = authErrMsg(err); });
+      });
+      document.getElementById("registerForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var errEl = document.getElementById("regErr");
+        errEl.textContent = "";
+        if (!fbAuthReady(errEl)) return;
+        var nombre = document.getElementById("fRegName").value.trim();
+        var email = document.getElementById("fRegEmail").value.trim();
+        var pass = document.getElementById("fRegPass").value;
+        if (!nombre) { errEl.textContent = "Escribe tu nombre."; return; }
+        if (pass.length < 6) { errEl.textContent = "La contraseña debe tener al menos 6 caracteres."; return; }
+        firebase.auth().createUserWithEmailAndPassword(email, pass).then(function (cred) {
+          var uid = cred.user.uid;
+          document.getElementById("registerForm").reset();
+          var prof = { nombre: nombre, correo: email, rol: "usuario", estado: "pendiente", creadoEn: Date.now() };
+          return fbDb.ref("pendientes/usuarios/" + uid).set(prof).then(function () {
+            /* Arranque: si es la primera cuenta del tablero, queda
+               aprobada como administradora para que nunca falte admin. */
+            return fbDb.ref("pendientes/usuarios").once("value").then(function (s) {
+              var all = s.val() || {};
+              if (Object.keys(all).length <= 1) {
+                return fbDb.ref("pendientes/usuarios/" + uid).update({ rol: "admin", estado: "aprobado" }).then(function () {
+                  toast("Cuenta creada y aprobada como administradora: es la primera del tablero");
+                });
+              }
+              toast("Cuenta creada: queda pendiente de aprobación de un administrador");
+            });
+          });
+        }).catch(function (err) { errEl.textContent = authErrMsg(err); });
+      });
+      /* Escucha el perfil propio: si el admin aprueba, rechaza, cambia
+         el rol o borra la cuenta, esta pantalla se entera al instante. */
+      function attachProfile(uid) {
+        if (profileRef) { profileRef.off(); profileRef = null; }
+        myProfile = null;
+        if (!fbDb || !uid) return;
+        profileRef = fbDb.ref("pendientes/usuarios/" + uid);
+        profileRef.on("value", function (s) {
+          myProfile = s.val();
+          renderSession(); renderCuenta(); renderAccess(); renderVac();
+        });
+      }
+
+      /* ---------- Formulario ---------- */
+      var urgPicker = document.getElementById("urgPicker");
+      urgPicker.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-u]");
+        if (!b) return;
+        formUrgency = b.getAttribute("data-u");
+        Array.prototype.forEach.call(urgPicker.querySelectorAll("button"), function (x) {
+          x.classList.toggle("sel", x === b);
+        });
+      });
+      function setFormUrgency(u) {
+        formUrgency = u;
+        Array.prototype.forEach.call(urgPicker.querySelectorAll("button"), function (x) {
+          x.classList.toggle("sel", x.getAttribute("data-u") === u);
+        });
+      }
+      function cancelEditMode() {
+        editingId = null;
+        document.getElementById("taskForm").reset();
+        setFormUrgency("media");
+        document.getElementById("formTitle").textContent = "Nuevo pendiente";
+        document.getElementById("submitBtn").textContent = "Agregar al tablero";
+        document.getElementById("cancelEdit").hidden = true;
+      }
+      document.getElementById("cancelEdit").addEventListener("click", cancelEditMode);
+      document.getElementById("taskForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var title = document.getElementById("fTitle").value.trim();
+        if (!title) { toast("Escribe el título del pendiente"); return; }
+        var note = document.getElementById("fNote").value.trim();
+        var installDate = cleanDate(document.getElementById("fInstallDate").value) || null;
+        var installTime = cleanTime(document.getElementById("fInstallTime").value) || null;
+        var eventDate = cleanDate(document.getElementById("fEventDate").value) || null;
+        var eventTime = cleanTime(document.getElementById("fEventTime").value) || null;
+        if (editingId) {
+          var t = tasks.find(function (x) { return x.id === editingId; });
+          if (t) { t.title = title; t.note = note; t.urgency = formUrgency; t.installDate = installDate; t.installTime = installTime; t.eventDate = eventDate; t.eventTime = eventTime; t.example = false; }
+          toast("Pendiente actualizado");
+          cancelEditMode();
+        } else {
+          tasks.push(mk(title, note, formUrgency, false, false, installDate, installTime, eventDate, eventTime));
+          toast("Pendiente agregado al tablero");
+          document.getElementById("taskForm").reset();
+          setFormUrgency("media");
+          document.getElementById("fTitle").focus();
+        }
+        markDirty();
+        render();
+      });
+
+      /* ---------- Acciones de la lista ---------- */
+      var delArm = {};
+      document.getElementById("adminList").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-act]");
+        if (!btn) return;
+        var row = btn.closest(".row");
+        var id = row.getAttribute("data-id");
+        var t = tasks.find(function (x) { return x.id === id; });
+        if (!t) return;
+        var act = btn.getAttribute("data-act");
+        if (act === "toggle") {
+          t.done = !t.done;
+          toast(t.done ? "Marcado como completado" : "Pendiente reabierto");
+          if (editingId === id && t.done) cancelEditMode();
+          markDirty();
+          render();
+        } else if (act === "edit") {
+          editingId = id;
+          document.getElementById("fTitle").value = t.title;
+          document.getElementById("fNote").value = t.note;
+          document.getElementById("fInstallDate").value = t.installDate || "";
+          document.getElementById("fInstallTime").value = t.installTime || "";
+          document.getElementById("fEventDate").value = t.eventDate || "";
+          document.getElementById("fEventTime").value = t.eventTime || "";
+          setFormUrgency(t.urgency);
+          document.getElementById("formTitle").textContent = "Editar pendiente";
+          document.getElementById("submitBtn").textContent = "Guardar en la lista";
+          document.getElementById("cancelEdit").hidden = false;
+          document.getElementById("taskForm").scrollIntoView({ behavior: "smooth", block: "start" });
+          document.getElementById("fTitle").focus();
+        } else if (act === "del") {
+          if (delArm[id]) {
+            tasks = tasks.filter(function (x) { return x.id !== id; });
+            delete delArm[id];
+            if (editingId === id) cancelEditMode();
+            toast("Pendiente borrado");
+            markDirty();
+            render();
+          } else {
+            delArm[id] = true;
+            btn.classList.add("confirm");
+            btn.textContent = "¿Borrar?";
+            setTimeout(function () {
+              if (delArm[id]) { delete delArm[id]; render(); }
+            }, 3000);
+          }
+        }
+      });
+
+      /* ---------- Firebase: datos en vivo, guardado automático y respaldos ----------
+         El tablero vive en Firebase Realtime Database, en el mismo
+         proyecto «ColabMuse» del chat (plan Spark, sin costo), bajo el
+         nodo «pendientes»:
+           pendientes/actual           → { items: [...], actualizadoEn }
+           pendientes/meta             → marca de que la base ya se sembró
+           pendientes/respaldos/<día>  → { items: [...], guardadoEn }
+         La página entra con sesión anónima (las reglas de la base solo
+         piden una sesión iniciada) y escucha «actual» en tiempo real:
+         lo que se agrega o cambia en un dispositivo aparece al instante
+         en todos los demás. Ya no hay token de GitHub ni botón de
+         subir: cada cambio del administrador se guarda solo en cuanto
+         se hace, y queda también en el respaldo del día. */
+      var firebaseConfig = {
+        apiKey: "AIzaSyBAmIEYRuFM17EK1CXhNNRSxolx08fYcQ8",
+        authDomain: "colabmuse.firebaseapp.com",
+        databaseURL: "https://colabmuse-default-rtdb.firebaseio.com",
+        projectId: "colabmuse",
+        messagingSenderId: "851358989860",
+        appId: "1:851358989860:web:25607b977ce24f988ec404fbdbe2101e"
+      };
+      var fbDb = null;
+      var fbReady = false;
+      var fbConnected = false;
+      var fbListening = false;
+      var lastSavedAt = null;
+      var lastBackupLabel = null;
+      var lastBoardSent = "";
+      var lastSyncAt = null;
+      var metaExists = false;
+      var seedDone = false;
+      var backupsCache = {};
+      var backupBusy = false;
+
+      function serializeTasks(list) {
+        return list.map(function (t) {
+          return { titulo: t.title, detalle: t.note, urgencia: t.urgency, fechaInstalacion: t.installDate || null, horaInstalacion: t.installTime || null, fechaEvento: t.eventDate || null, horaEvento: t.eventTime || null, completado: t.done };
+        });
+      }
+      function boardData() { return serializeTasks(tasks); }
+      function boardJSON() { return JSON.stringify(boardData(), null, 2); }
+      /* Convierte lo guardado en Firebase (o en un pendientes.json) a
+         tareas de la página. Acepta una lista o un objeto con claves
+         numéricas (Firebase a veces devuelve así las listas). */
+      function itemsToTasks(arr) {
+        if (arr && !Array.isArray(arr) && typeof arr === "object") {
+          arr = Object.keys(arr).sort(function (a, b) { return Number(a) - Number(b); }).map(function (k) { return arr[k]; });
+        }
+        if (!Array.isArray(arr)) return [];
+        var clean = [];
+        arr.forEach(function (x) {
+          if (!x || typeof x.titulo !== "string" || !x.titulo.trim()) return;
+          var u = ["alta", "media", "baja"].indexOf(x.urgencia) >= 0 ? x.urgencia : "media";
+          /* Compatibilidad: archivos viejos con fechaLimite se leen como fecha del evento si no traen una */
+          var legacyDue = typeof x.fechaLimite === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.fechaLimite) ? x.fechaLimite : null;
+          var evDate = x.fechaEvento || legacyDue;
+          clean.push(mk(x.titulo.trim().slice(0, 90), typeof x.detalle === "string" ? x.detalle.slice(0, 220) : "", u, !!x.completado, false, x.fechaInstalacion, x.horaInstalacion, evDate, x.horaEvento));
+        });
+        return clean;
+      }
+      /* Forma canónica de una lista guardada, para comparar sin que
+         Firebase quite los campos en null y parezca otro tablero. */
+      function canonicalItemsJSON(items) {
+        return JSON.stringify(serializeTasks(itemsToTasks(items)));
+      }
+      function fbStatus(msg, cls) {
+        var el = document.getElementById("fbStatus");
+        if (!el) return;
+        el.textContent = msg;
+        el.className = "gh-status" + (cls ? " " + cls : "");
+      }
+      function setSync(state, msg) {
+        var bar = document.getElementById("syncBar");
+        var txt = document.getElementById("syncText");
+        if (!bar || !txt) return;
+        bar.classList.toggle("live", state === "live");
+        bar.classList.toggle("error", state === "error");
+        txt.innerHTML = msg;
+      }
+      function setSyncLive() {
+        lastSyncAt = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        setSync("live", "<strong>En vivo con Firebase:</strong> conectado a las " + lastSyncAt + " · los cambios aparecen al instante en todos los dispositivos.");
+      }
+
+      /* Guardado automático: escribe el tablero completo en Firebase.
+         Lo llaman los cambios del administrador (vía markDirty). */
+      function persistToFirebase() {
+        if (!fbDb || !fbReady) { updateSaveBar(); return; }
+        lastBoardSent = boardJSON();
+        fbDb.ref("pendientes/actual").set({
+          items: boardData(),
+          actualizadoEn: firebase.database.ServerValue.TIMESTAMP
+        }).then(function () {
+          lastSavedAt = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          updateSaveBar();
+          ensureDailyBackup(false);
+        }).catch(function () {
+          fbStatus("El último cambio no se pudo guardar en Firebase. Revisa la conexión; se reintenta con el siguiente cambio.", "err");
+        });
+      }
+
+      /* ---------- Respaldo automático de cada día ----------
+         Un nodo por día (respaldos/AAAA-MM-DD) con el estado del
+         tablero. Se crea al conectar si el día aún no tiene el suyo, y
+         se refresca cuando el tablero cambia, así el respaldo de hoy
+         siempre trae lo último del día y los anteriores quedan
+         intactos como historial. */
+      function todayKey() { return toISODate(new Date()); }
+      function ensureDailyBackup(force) {
+        if (!fbDb || !fbReady || backupBusy) return;
+        var key = todayKey();
+        var mine = boardJSON();
+        var cached = backupsCache[key];
+        if (!force && cached && cached.json === mine) return;
+        backupBusy = true;
+        fbDb.ref("pendientes/respaldos/" + key).once("value").then(function (s) {
+          var existing = s.val();
+          if (!force && existing && canonicalItemsJSON(existing.items) === mine) {
+            backupsCache[key] = { items: existing.items, guardadoEn: existing.guardadoEn || null, json: mine };
+            backupBusy = false;
+            renderBackups();
+            updateSaveBar();
+            return;
+          }
+          var now = Date.now();
+          var items = boardData();
+          fbDb.ref("pendientes/respaldos/" + key).set({ items: items, guardadoEn: now }).then(function () {
+            backupsCache[key] = { items: items, guardadoEn: now, json: mine };
+            backupBusy = false;
+            renderBackups();
+            updateSaveBar();
+          }).catch(function () { backupBusy = false; });
+        }).catch(function () { backupBusy = false; });
+      }
+      function renderBackups() {
+        var wrap = document.getElementById("backupList");
+        if (!wrap) return;
+        var keys = Object.keys(backupsCache).sort().reverse();
+        var emptyEl = document.getElementById("backupEmpty");
+        if (emptyEl) emptyEl.hidden = keys.length > 0;
+        var cnt = document.getElementById("backupCount");
+        if (cnt) cnt.textContent = keys.length ? keys.length + (keys.length === 1 ? " día guardado" : " días guardados") : "";
+        var today = backupsCache[todayKey()];
+        lastBackupLabel = today && today.guardadoEn
+          ? "guardado a las " + new Date(today.guardadoEn).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })
+          : null;
+        wrap.innerHTML = keys.map(function (k) {
+          var b = backupsCache[k];
+          var n = b.items ? (Array.isArray(b.items) ? b.items.length : Object.keys(b.items).length) : 0;
+          var when = b.guardadoEn ? new Date(b.guardadoEn).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }) : "";
+          return '<div class="backup-row" data-day="' + esc(k) + '">' +
+            '<div class="b-body"><div class="b-t">' + esc(fmtDate(k)) + (k === todayKey() ? '<span class="b-today">Hoy</span>' : "") + "</div>" +
+            '<div class="b-meta">' + n + (n === 1 ? " pendiente" : " pendientes") + (when ? " · guardado " + esc(when) : "") + "</div></div>" +
+            '<div class="acts">' +
+              '<button type="button" class="icon-btn" data-bact="dl">Descargar</button>' +
+              '<button type="button" class="icon-btn" data-bact="restore">Restaurar</button>' +
+            "</div></div>";
+        }).join("");
+      }
+      var restoreArm = {};
+      document.getElementById("backupList").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-bact]");
+        if (!btn) return;
+        var row = btn.closest(".backup-row");
+        var day = row.getAttribute("data-day");
+        var b = backupsCache[day];
+        if (!b) return;
+        var act = btn.getAttribute("data-bact");
+        if (act === "dl") {
+          var blob = new Blob([JSON.stringify(serializeTasks(itemsToTasks(b.items)), null, 2)], { type: "application/json" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "pendientes-respaldo-" + day + ".json";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+          toast("Respaldo del " + fmtDate(day) + " descargado");
+        } else if (act === "restore") {
+          if (restoreArm[day]) {
+            delete restoreArm[day];
+            tasks = itemsToTasks(b.items);
+            cancelEditMode();
+            persistToFirebase();
+            render();
+            toast("Tablero restaurado al respaldo del " + fmtDate(day));
+          } else {
+            restoreArm[day] = true;
+            btn.classList.add("confirm");
+            btn.textContent = "¿Restaurar?";
+            setTimeout(function () { if (restoreArm[day]) { delete restoreArm[day]; renderBackups(); } }, 3000);
+          }
+        }
+      });
+      document.getElementById("btnBackupNow").addEventListener("click", function () {
+        if (!fbReady) { toast("Aún no hay conexión con Firebase"); return; }
+        ensureDailyBackup(true);
+        toast("Respaldo de hoy guardado en Firebase");
+      });
+
+      /* ---------- Escucha en tiempo real del tablero ---------- */
+      function onBoardSnapshot(snap) {
+        var val = snap.val();
+        firstLoadPending = false;
+        loadedFromFile = true;
+        if (val && val.items != null) {
+          metaExists = true;
+          var inc = canonicalItemsJSON(val.items);
+          if (inc !== lastBoardSent) {
+            lastBoardSent = inc;
+            tasks = itemsToTasks(val.items);
+            render();
+          }
+          setSyncLive();
+          ensureDailyBackup(false);
+        } else if (metaExists) {
+          /* La base existe pero el tablero está vacío (se vació a propósito). */
+          if (tasks.length) { tasks = []; lastBoardSent = "[]"; render(); }
+          setSyncLive();
+        } else {
+          checkMetaThenSeed();
+          setSyncLive();
+        }
+        updateSaveBar();
+      }
+      function onBackupsSnapshot(snap) {
+        var val = snap.val() || {};
+        var next = {};
+        Object.keys(val).forEach(function (k) {
+          var b = val[k] || {};
+          next[k] = { items: b.items || [], guardadoEn: b.guardadoEn || null, json: canonicalItemsJSON(b.items || []) };
+        });
+        backupsCache = next;
+        renderBackups();
+        updateSaveBar();
+      }
+      /* Siembra única: si la base nunca tuvo el tablero (sin marca en
+         «meta»), se sube la copia guardada en esta página — los
+         pendientes reales migrados desde el pendientes.json del repo.
+         Si ya hay marca, un «actual» vacío significa que el tablero se
+         vació a propósito y se respeta. */
+      function checkMetaThenSeed() {
+        if (!fbDb || seedDone) return;
+        seedDone = true;
+        fbDb.ref("pendientes/meta").once("value").then(function (m) {
+          if (m.exists()) {
+            metaExists = true;
+            if (tasks.length) { tasks = []; lastBoardSent = "[]"; render(); }
+            return;
+          }
+          var items = boardData();
+          lastBoardSent = boardJSON();
+          fbDb.ref("pendientes/actual").set({ items: items, actualizadoEn: firebase.database.ServerValue.TIMESTAMP })
+            .then(function () {
+              return fbDb.ref("pendientes/meta").set({ creadoEn: Date.now(), origen: "Migración desde pendientes.json del repo PendientesDDG" });
+            })
+            .then(function () {
+              metaExists = true;
+              ensureDailyBackup(true);
+            })
+            .catch(function () {});
+        }).catch(function () {});
+      }
+
+      /* Descarga local como respaldo (no sube nada) */
+      function downloadJSON() {
+        var blob = new Blob([boardJSON()], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "pendientes.json";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+        toast("Respaldo descargado: pendientes.json");
+      }
+      document.getElementById("btnExport").addEventListener("click", downloadJSON);
+      var fileImport = document.getElementById("fileImport");
+      document.getElementById("btnImport").addEventListener("click", function () { fileImport.click(); });
+      fileImport.addEventListener("change", function () {
+        var f = fileImport.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var arr = JSON.parse(reader.result);
+            if (!Array.isArray(arr)) throw new Error("formato");
+            var clean = [];
+            arr.forEach(function (x) {
+              if (!x || typeof x.titulo !== "string" || !x.titulo.trim()) return;
+              var u = ["alta", "media", "baja"].indexOf(x.urgencia) >= 0 ? x.urgencia : "media";
+              /* Compatibilidad: archivos viejos con fechaLimite se leen como fecha del evento si no traen una */
+              var legacyDue = typeof x.fechaLimite === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.fechaLimite) ? x.fechaLimite : null;
+              var evDate = x.fechaEvento || legacyDue;
+              clean.push(mk(x.titulo.trim().slice(0, 90), typeof x.detalle === "string" ? x.detalle.slice(0, 220) : "", u, !!x.completado, false, x.fechaInstalacion, x.horaInstalacion, evDate, x.horaEvento));
+            });
+            if (!clean.length) throw new Error("vacío");
+            tasks = clean;
+            cancelEditMode();
+            markDirty();
+            render();
+            toast("Tablero importado: " + clean.length + " pendientes");
+          } catch (err) {
+            toast("No se pudo importar: el archivo no es un pendientes.json válido");
+          }
+          fileImport.value = "";
+        };
+        reader.readAsText(f);
+      });
+      var wipeArmed = false;
+      document.getElementById("btnWipe").addEventListener("click", function () {
+        var btn = this;
+        if (!wipeArmed) {
+          wipeArmed = true;
+          btn.textContent = "¿Vaciar todo? Toca de nuevo";
+          setTimeout(function () { wipeArmed = false; btn.textContent = "Vaciar tablero"; }, 3000);
+          return;
+        }
+        wipeArmed = false;
+        btn.textContent = "Vaciar tablero";
+        tasks = [];
+        cancelEditMode(); markDirty(); render();
+        toast("Tablero vacío");
+      });
+
+      render();
+      renderSession();
+      renderCuenta();
+      renderAccess();
+      renderVac();
+      updateSaveBar();
+
+      /* ---------- Arranque: copia local inmediata + Firebase en vivo ----------
+         Al abrir se muestra de inmediato la copia del tablero guardada
+         en esta página (los 10 pendientes reales, verificados contra el
+         pendientes.json del repo el 1 de diciembre de 2026) para que el
+         tablero nunca se vea vacío; en cuanto Firebase responde, su
+         versión en vivo la reemplaza y de ahí en adelante todo llega en
+         tiempo real, sin sondeos. */
+      (function initFromEmbedded() {
+        var clean = itemsToTasks(EMBEDDED_BOARD);
+        if (clean && clean.length) {
+          tasks = clean;
+          lastBoardSent = boardJSON();
+          loadedFromFile = true;
+          firstLoadPending = false;
+          render();
+          updateSaveBar();
+          setSync("", "<strong>En vivo con Firebase:</strong> mostrando la copia del tablero guardada en esta página (" + EMBEDDED_AT + "). Conectando…");
+        }
+      })();
+
+      /* SDK de Firebase con servidores de respaldo (gstatic, jsDelivr y
+         unpkg, en ese orden): si uno está bloqueado, lento o caído se
+         prueba el siguiente antes de rendirse — el mismo arreglo que
+         usa el chat ColabMuse. */
+      var FB_SDK_FILES = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"];
+      var FB_SDK_SOURCES = [
+        "https://www.gstatic.com/firebasejs/10.12.2/",
+        "https://cdn.jsdelivr.net/npm/firebase@10.12.2/",
+        "https://unpkg.com/firebase@10.12.2/"
+      ];
+      function fbSdkReady() {
+        return typeof firebase !== "undefined" && typeof firebase.initializeApp === "function" &&
+          typeof firebase.auth === "function" && typeof firebase.database === "function";
+      }
+      function fbLoadScript(src) {
+        return new Promise(function (resolve, reject) {
+          var s = document.createElement("script");
+          var done = false;
+          var timer = setTimeout(function () {
+            if (!done) { done = true; try { s.remove(); } catch (e) {} reject(new Error("timeout")); }
+          }, 15000);
+          s.onload = function () { if (!done) { done = true; clearTimeout(timer); resolve(); } };
+          s.onerror = function () { if (!done) { done = true; clearTimeout(timer); try { s.remove(); } catch (e) {} reject(new Error("error")); } };
+          s.src = src; s.async = false;
+          document.head.appendChild(s);
+        });
+      }
+      function fbLoadSdkFrom(idx) {
+        if (idx >= FB_SDK_SOURCES.length) return Promise.reject(new Error("sdk"));
+        var chain = Promise.resolve();
+        FB_SDK_FILES.forEach(function (f) {
+          chain = chain.then(function () { return fbLoadScript(FB_SDK_SOURCES[idx] + f); });
+        });
+        return chain.then(function () {
+          if (!fbSdkReady()) throw new Error("partial");
+        }).catch(function () { return fbLoadSdkFrom(idx + 1); });
+      }
+      var fbBootStarted = false;
+      function startFirebase() {
+        if (fbBootStarted) return;
+        fbBootStarted = true;
+        fbLoadSdkFrom(0).then(function () {
+          try { firebase.initializeApp(firebaseConfig); }
+          catch (e) { if (!firebase.apps || !firebase.apps.length) throw e; }
+          fbDb = firebase.database();
+          fbDb.ref(".info/connected").on("value", function (s) {
+            fbConnected = s.val() === true;
+            if (fbConnected && fbReady) setSyncLive();
+            else if (!fbConnected && fbReady) setSync("error", "<strong>En vivo con Firebase:</strong> conexión interrumpida; se muestra la última versión recibida y se reconecta solo.");
+            updateSaveBar();
+          });
+          firebase.auth().onAuthStateChanged(function (user) {
+            if (user) {
+              fbReady = true;
+              fbStatus("Conectado a Firebase (proyecto ColabMuse). El guardado es automático y los respaldos diarios están activos.", "ok");
+              if (!fbListening) {
+                fbListening = true;
+                fbDb.ref("pendientes/actual").on("value", onBoardSnapshot, function () {
+                  setSync("error", "<strong>En vivo con Firebase:</strong> no se pudo escuchar el tablero; se muestra la copia guardada en esta página (" + EMBEDDED_AT + ").");
+                });
+                fbDb.ref("pendientes/respaldos").on("value", onBackupsSnapshot);
+                fbDb.ref("pendientes/usuarios").on("value", function (s) {
+                  usersCache = s.val() || {};
+                  if (isAdminUser()) renderUsersAdmin();
+                });
+                fbDb.ref("pendientes/vacaciones").on("value", function (s) {
+                  vacCache = s.val() || {};
+                  renderVac();
+                  if (isAdminUser()) { renderVacAdmin(); renderUsersAdmin(); }
+                });
+              }
+              /* La sesión anónima es la de lectura pública del tablero;
+                 una sesión con correo es una cuenta del tablero y trae
+                 su perfil de pendientes/usuarios. */
+              if (user.isAnonymous) {
+                if (currentUser) { currentUser = null; attachProfile(null); }
+                renderSession(); renderCuenta(); renderAccess(); renderVac();
+              } else if (!currentUser || currentUser.uid !== user.uid) {
+                currentUser = user;
+                renderSession();
+                attachProfile(user.uid);
+              }
+              updateSaveBar();
+            } else {
+              firebase.auth().signInAnonymously().catch(function () {
+                fbStatus("No se pudo iniciar la sesión anónima de Firebase: sin ella no se puede leer ni guardar el tablero.", "err");
+                setSync("error", "<strong>En vivo con Firebase:</strong> no se pudo iniciar sesión; se muestra la copia guardada en esta página (" + EMBEDDED_AT + ").");
+              });
+            }
+          });
+        }).catch(function () {
+          fbBootStarted = false;
+          setSync("error", "<strong>En vivo con Firebase:</strong> no se pudo cargar Firebase; se muestra la copia del tablero guardada en esta página (" + EMBEDDED_AT + "). Pulsa «Actualizar ahora» para reintentar.");
+          fbStatus("No se pudo cargar el SDK de Firebase desde ningún servidor. Revisa la conexión a internet.", "err");
+        });
+        /* Vigilante: si en 25 s aún no hay sesión, avisar sin rendirse:
+           la escucha se activa en cuanto la conexión llegue. */
+        setTimeout(function () {
+          if (!fbReady) {
+            setSync("error", "<strong>En vivo con Firebase:</strong> la conexión está tardando; se sigue mostrando la copia guardada en esta página (" + EMBEDDED_AT + ") y se sigue intentando.");
+          }
+        }, 25000);
+      }
+      document.getElementById("btnSyncNow").addEventListener("click", function () {
+        if (fbReady && fbDb) {
+          fbDb.ref("pendientes/actual").once("value").then(function (s) {
+            onBoardSnapshot(s);
+            toast("Tablero actualizado desde Firebase");
+          }).catch(function () { toast("No se pudo leer Firebase ahora mismo"); });
+        } else {
+          fbBootStarted = false;
+          startFirebase();
+          toast("Reintentando la conexión con Firebase…");
+        }
+      });
+      startFirebase();
+      /* Cada minuto: si el día cambió con la página abierta, se crea el
+         respaldo del nuevo día; si el de hoy ya está al corriente, no
+         hace nada. */
+      setInterval(function () { ensureDailyBackup(false); }, 60000);
+    </script>
+  </body>
+</html>
