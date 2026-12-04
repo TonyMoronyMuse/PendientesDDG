@@ -696,7 +696,7 @@
               </div>
               <form class="panel" id="tagForm" autocomplete="off" style="margin-top:18px">
                 <h2>Etiquetas de días</h2>
-                <p class="scope-note">Cuando un usuario pide días desde su perfil, debe elegir una <strong>etiqueta</strong> de esta lista. Solo los administradores crean o borran etiquetas. Si una etiqueta se llama <strong>«Día por día»</strong>, las solicitudes con esa etiqueta se piden en <strong>horas</strong> en lugar de días.</p>
+                <p class="scope-note">Cuando un usuario pide días desde su perfil, debe elegir una <strong>etiqueta</strong> de esta lista. Solo los administradores crean o borran etiquetas. Si una etiqueta se llama <strong>«Día por día»</strong>, las solicitudes con esa etiqueta se piden en <strong>horas</strong> en lugar de días, y <strong>cada 8 horas se convierten en 1 día</strong> en todos los saldos: nunca se ven horas acumuladas.</p>
                 <div class="field">
                   <label for="fTagName">Nueva etiqueta</label>
                   <input type="text" id="fTagName" maxlength="40" placeholder="Ej. Vacaciones, Permiso, Día económico" />
@@ -794,7 +794,7 @@
                 <div class="form-actions">
                   <button class="btn primary" type="submit">Enviar para revisión</button>
                 </div>
-                <p class="dt-hint">El administrador revisa si la cantidad es correcta y la aprueba o la rechaza; lo aprobado queda guardado en tu control. Con la etiqueta «Día por día» la cantidad se pide en <strong>horas</strong>, no en días.</p>
+                <p class="dt-hint">El administrador revisa si la cantidad es correcta y la aprueba o la rechaza; lo aprobado queda guardado en tu control. Con la etiqueta «Día por día» la cantidad se pide en <strong>horas</strong>, no en días, pero en tu saldo <strong>cada 8 horas cuentan como 1 día</strong>: nunca verás muchas horas acumuladas.</p>
               </form>
             </div>
             <div>
@@ -1339,7 +1339,7 @@
       function cantLabel(dias, horas) {
         var parts = [];
         if (dias) parts.push(fmtCant(dias, "dias"));
-        if (horas) parts.push(fmtCant(horas, "horas"));
+        if (horas) parts.push(fmtHorasDias(horas));
         return parts.length ? parts.join(" · ") : "0 días";
       }
       /* Saldo completo de un usuario: lo otorgado sale de sus
@@ -1400,10 +1400,25 @@
         var c = tagColor(nombre);
         return '<span class="chip tag" style="background:' + c + ";color:" + tagTextColor(c) + '">' + esc(nombre) + "</span>";
       }
-      /* ---------- Día por día en la cuenta general ----------
-         En la cuenta general (vista de Vacaciones) las horas de
-         «Día por día» cuentan como días: cada 8 horas son 1 día. */
+      /* ---------- Día por día: las horas se convierten en días ----------
+         Las horas de «Día por día» nunca se muestran acumuladas como
+         horas sueltas: cada 8 horas son 1 día, y así se presentan en
+         TODAS partes (cuenta general, perfil, solicitudes, movimientos
+         y oficios). Solo el resto que no completa un día —menos de
+         8 horas— se muestra en horas. Internamente el saldo se sigue
+         llevando en horas para no perder ese resto. */
       function horasComoDias(horas) { return (Number(horas) || 0) / 8; }
+      function fmtHorasDias(horas) {
+        var h = Number(horas) || 0;
+        var neg = h < 0;
+        h = Math.abs(h);
+        var d = Math.floor(h / 8);
+        var r = h % 8;
+        var parts = [];
+        if (d) parts.push(d + (d === 1 ? " día" : " días"));
+        if (r || !d) parts.push(r + (r === 1 ? " hora" : " horas"));
+        return (neg ? "-" : "") + parts.join(" y ");
+      }
       function fmtNum(n) {
         var r = Math.round((Number(n) || 0) * 1000) / 1000;
         return String(r);
@@ -1532,9 +1547,10 @@
             '<span class="chip user">' + b.diasUsed + " usados</span>" +
             '<span class="chip ' + (b.diasSaldo < 0 ? "rej" : "pend") + '">Saldo: ' + b.diasSaldo + (b.diasSaldo === 1 || b.diasSaldo === -1 ? " día" : " días") + "</span>";
           if (b.horasConf || b.horasUsed) {
-            /* En la cuenta general cada 8 h de «Día por día» son 1 día. */
+            /* Las horas de «Día por día» se muestran convertidas:
+               cada 8 h son 1 día, sin acumular horas sueltas. */
             var saldoTotal = b.diasSaldo + horasComoDias(b.horasSaldo);
-            chips += tagChipHTML("Día por día") + '<span class="chip user">Día por día: ' + b.horasConf + " h otorgadas (=" + fmtDiasEq(b.horasConf) + ") · " + b.horasUsed + " usadas · saldo " + b.horasSaldo + " h (=" + fmtDiasEq(b.horasSaldo) + ")</span>" +
+            chips += tagChipHTML("Día por día") + '<span class="chip user">Día por día — otorgado: ' + fmtHorasDias(b.horasConf) + " · usado: " + fmtHorasDias(b.horasUsed) + " · saldo: " + fmtHorasDias(b.horasSaldo) + "</span>" +
               '<span class="chip ' + (saldoTotal < 0 ? "rej" : "pend") + '">Saldo total con día por día: ' + fmtNum(saldoTotal) + (saldoTotal === 1 || saldoTotal === -1 ? " día" : " días") + "</span>";
           }
           var acts = (isMe || isAdminUser())
@@ -1553,7 +1569,7 @@
         var hn = document.getElementById("ovHorasNote");
         if (tHO || tHU) {
           hn.hidden = false;
-          hn.innerHTML = "En esta cuenta general, las horas de la etiqueta <strong>«Día por día»</strong> cuentan como días: <strong>cada 8 horas son 1 día</strong>. Hay <strong>" + tHO + " h</strong> otorgadas (=" + fmtDiasEq(tHO) + "), <strong>" + tHU + " h</strong> usadas (=" + fmtDiasEq(tHU) + ") y <strong>" + tHS + " h</strong> disponibles (=" + fmtDiasEq(tHS) + "), ya sumadas en los totales de arriba. Solo en días, sin convertir: " + tO + " otorgados, " + tU + " usados y saldo " + tS + ".";
+          hn.innerHTML = "Las horas de la etiqueta <strong>«Día por día»</strong> se convierten a días: <strong>cada 8 horas son 1 día</strong>, así que no se acumulan como horas sueltas. Otorgadas: <strong>" + fmtDiasEq(tHO) + "</strong>, usadas: <strong>" + fmtDiasEq(tHU) + "</strong> y disponibles: <strong>" + fmtDiasEq(tHS) + "</strong>, ya sumadas en los totales de arriba. Solo en días, sin convertir: " + tO + " otorgados, " + tU + " usados y saldo " + tS + ".";
         } else hn.hidden = true;
         document.getElementById("ovCount").textContent = users.length ? users.length + (users.length === 1 ? " usuario" : " usuarios") : "";
         document.getElementById("ovEmpty").hidden = users.length > 0;
@@ -1602,7 +1618,7 @@
           acts += '<button type="button" class="icon-btn del' + (userDelArm[uid] ? " confirm" : "") + '" data-uact="del" data-uid="' + esc(uid) + '">' + (userDelArm[uid] ? "¿Borrar?" : "Borrar") + "</button>";
         }
         return '<div class="row"><div class="body"><div class="t">' + esc(p.nombre || "(sin nombre)") + (isMe ? " (tú)" : "") + "</div>" +
-          '<div class="meta">' + esc(p.correo || "") + (p.creadoEn ? " · registrado el " + esc(fmtFecha(p.creadoEn)) : "") + " · " + bal.diasConf + (bal.diasConf === 1 ? " día confirmado" : " días confirmados") + " · " + bal.diasUsed + " usados · saldo " + bal.diasSaldo + ((bal.horasConf || bal.horasUsed) ? " · " + bal.horasSaldo + " h de saldo (día por día)" : "") + "</div>" +
+          '<div class="meta">' + esc(p.correo || "") + (p.creadoEn ? " · registrado el " + esc(fmtFecha(p.creadoEn)) : "") + " · " + bal.diasConf + (bal.diasConf === 1 ? " día confirmado" : " días confirmados") + " · " + bal.diasUsed + " usados · saldo " + bal.diasSaldo + ((bal.horasConf || bal.horasUsed) ? " · saldo día por día: " + fmtHorasDias(bal.horasSaldo) : "") + "</div>" +
           '<div class="chips">' + rolChip(p) + estadoChip(p) + "</div></div>" +
           (acts ? '<div class="acts">' + acts + "</div>" : "") + "</div>";
       }
@@ -1865,7 +1881,7 @@
         /* El selector se tiñe con el color propio de la etiqueta elegida. */
         sel.style.borderColor = sel.value ? tagColor(sel.value) : "";
         sel.style.boxShadow = sel.value ? "inset 0 0 0 1px " + tagColor(sel.value) : "";
-        lbl.textContent = enHoras ? "¿Cuántas horas tienes? (la etiqueta «Día por día» se cuenta en horas)" : "¿Cuántos días de vacaciones tienes?";
+        lbl.textContent = enHoras ? "¿Cuántas horas tienes? (la etiqueta «Día por día» se pide en horas; cada 8 horas = 1 día)" : "¿Cuántos días de vacaciones tienes?";
         inp.max = enHoras ? "2920" : "365";
         inp.placeholder = enHoras ? "Ej. 16" : "Ej. 12";
       }
@@ -1963,13 +1979,13 @@
           var pv = prev[e.uid] || {};
           var sel = !!pv.sel;
           var saldo = "Saldo: " + b.diasSaldo + (b.diasSaldo === 1 || b.diasSaldo === -1 ? " día" : " días") + " (" + b.diasConf + " otorgados · " + b.diasUsed + " usados)";
-          if (b.horasConf || b.horasUsed) saldo += " · " + b.horasSaldo + " h de saldo «día por día»";
+          if (b.horasConf || b.horasUsed) saldo += " · saldo «día por día»: " + fmtHorasDias(b.horasSaldo);
           return '<div class="row canje-user' + (sel ? " sel" : "") + '" data-cuid="' + esc(e.uid) + '">' +
             '<div class="body"><div class="t">' + esc(e.p.nombre || "(sin nombre)") + "</div>" +
             '<div class="meta">' + esc(e.p.correo || "") + " · " + esc(saldo) + "</div>" +
             '<div class="canje-inputs"' + (sel ? "" : " hidden") + ">" +
               '<div><label for="cj-d-' + esc(e.uid) + '">Días a usar</label><input type="number" id="cj-d-' + esc(e.uid) + '" class="cj-dias" min="0" max="365" step="1" value="' + esc(pv.dias || "0") + '"></div>' +
-              '<div><label for="cj-h-' + esc(e.uid) + '">Horas a usar (día por día)</label><input type="number" id="cj-h-' + esc(e.uid) + '" class="cj-horas" min="0" max="2920" step="1" value="' + esc(pv.horas || "0") + '"></div>' +
+              '<div><label for="cj-h-' + esc(e.uid) + '">Horas a usar (día por día · 8 h = 1 día)</label><input type="number" id="cj-h-' + esc(e.uid) + '" class="cj-horas" min="0" max="2920" step="1" value="' + esc(pv.horas || "0") + '"></div>' +
               '<p class="cj-warn" hidden></p>' +
             "</div></div>" +
             '<div class="acts"><button type="button" class="icon-btn' + (sel ? " done-btn" : "") + '" data-csel="1">' + (sel ? "Seleccionado" : "Seleccionar") + "</button></div></div>";
@@ -1997,7 +2013,7 @@
         if (!warn) return;
         if (d > b.diasSaldo || h > b.horasSaldo) {
           warn.hidden = false;
-          warn.textContent = "Ojo: pasa de su saldo disponible (" + b.diasSaldo + " días" + ((b.horasConf || b.horasUsed) ? " · " + b.horasSaldo + " horas" : "") + "). El registro se guarda igual y el saldo quedará en negativo.";
+          warn.textContent = "Ojo: pasa de su saldo disponible (" + b.diasSaldo + " días" + ((b.horasConf || b.horasUsed) ? " · día por día: " + fmtHorasDias(b.horasSaldo) : "") + "). El registro se guarda igual y el saldo quedará en negativo.";
         } else warn.hidden = true;
       });
       document.getElementById("canjeForm").addEventListener("submit", function (e) {
@@ -2116,7 +2132,7 @@
           return '<div class="stat"><div class="num' + (neg ? " neg" : "") + '">' + num + '</div><div class="lbl">' + lbl + "</div></div>";
         }
         var stats = statHTML(b.diasConf, "Días otorgados") + statHTML(b.diasUsed, "Días usados") + statHTML(b.diasSaldo, "Saldo de días", b.diasSaldo < 0);
-        if (b.horasConf || b.horasUsed) stats += statHTML(b.horasConf, "Horas otorgadas (día por día)") + statHTML(b.horasUsed, "Horas usadas") + statHTML(b.horasSaldo, "Saldo de horas", b.horasSaldo < 0);
+        if (b.horasConf || b.horasUsed) stats += statHTML(esc(fmtHorasDias(b.horasConf)), "Día por día otorgado") + statHTML(esc(fmtHorasDias(b.horasUsed)), "Día por día usado") + statHTML(esc(fmtHorasDias(b.horasSaldo)), "Saldo día por día", b.horasSaldo < 0);
         if (pendD || pendH) stats += statHTML(esc(cantLabel(pendD, pendH)), "En revisión");
         document.getElementById("perfilHead").innerHTML =
           '<div class="panel"><h2 style="margin-bottom:4px">' + esc(p.nombre || "(sin nombre)") + (isMe ? " (tú)" : "") + "</h2>" +
