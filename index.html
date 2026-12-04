@@ -395,6 +395,11 @@
       .chip.ok { background: var(--baja-bg); color: var(--baja-ink); }
       .chip.pend { background: var(--media-bg); color: var(--media-ink); }
       .chip.rej { background: var(--alta-bg); color: var(--alta-ink); }
+      .chip.tag { background: var(--brand); color: #1c1304; }
+      .field select {
+        width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--bg-panel); padding: 11px 12px; min-height: 46px;
+      }
       .auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
       .auth-err { font-size: .9rem; font-weight: 700; margin: 10px 0 0; min-height: 1.3em; color: var(--alta); }
       .gate-actions { margin-top: 16px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
@@ -453,6 +458,10 @@
           <button class="vs-btn" id="btnVac" type="button" aria-pressed="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
             Vacaciones
+          </button>
+          <button class="vs-btn" id="btnUsuarios" type="button" aria-pressed="false" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Usuarios
           </button>
           <button class="vs-btn" id="btnAdmin" type="button" aria-pressed="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -595,7 +604,17 @@
             </div>
           </div>
 
-          <div class="admin-grid" style="margin-top:18px">
+        </div>
+      </section>
+
+      <!-- ================= USUARIOS (solo administradores) ================= -->
+      <section id="viewUsuarios" aria-label="Usuarios y solicitudes" hidden>
+        <!-- Esta pestaña solo la ven los administradores: el botón de la
+             barra se oculta para los demás y aquí el script muestra el
+             aviso que corresponda si alguien llega sin ser admin. -->
+        <div id="usuariosGate"></div>
+        <div id="usuariosMain" hidden>
+          <div class="admin-grid">
             <div>
               <div class="panel">
                 <h2>Cuentas por aprobar</h2>
@@ -610,18 +629,32 @@
                 <div class="admin-list" id="usersList"></div>
                 <div class="empty" id="usersEmpty" style="padding:22px 16px" hidden>
                   <strong>Aún no hay usuarios</strong>
-                  Las cuentas del tablero se listan aquí, con su rol y sus días de vacaciones confirmados.
+                  Las cuentas del tablero se listan aquí, con su rol y sus días confirmados.
                 </div>
               </div>
+              <form class="panel" id="tagForm" autocomplete="off" style="margin-top:18px">
+                <h2>Etiquetas de días</h2>
+                <p class="scope-note">Cuando un usuario pide días en la pestaña de Vacaciones, debe elegir una <strong>etiqueta</strong> de esta lista. Solo los administradores crean o borran etiquetas.</p>
+                <div class="field">
+                  <label for="fTagName">Nueva etiqueta</label>
+                  <input type="text" id="fTagName" maxlength="40" placeholder="Ej. Vacaciones, Permiso, Día económico" />
+                </div>
+                <div class="form-actions">
+                  <button class="btn primary" type="submit">Agregar etiqueta</button>
+                </div>
+                <div class="admin-list" id="tagList" style="margin-top:14px"></div>
+                <div class="empty" id="tagEmpty" style="padding:22px 16px">
+                  <strong>Sin etiquetas todavía</strong>
+                  Crea la primera etiqueta para que los usuarios puedan pedir sus días.
+                </div>
+              </form>
             </div>
             <div>
-              <div class="panel">
-                <h2>Solicitudes de vacaciones</h2>
-                <div class="admin-list" id="vacAdminList"></div>
-                <div class="empty" id="vacAdminEmpty" style="padding:22px 16px">
-                  <strong>Sin solicitudes</strong>
-                  Las peticiones de días de vacaciones de los usuarios aparecen aquí para revisar si son correctas.
-                </div>
+              <div class="list-head"><h2>Solicitudes de días por usuario</h2><span id="vacAdminCount"></span></div>
+              <div id="vacAdminList"></div>
+              <div class="empty" id="vacAdminEmpty" style="padding:22px 16px">
+                <strong>Sin solicitudes</strong>
+                Las peticiones de días de los usuarios aparecen aquí, agrupadas por usuario, para revisar si son correctas.
               </div>
             </div>
           </div>
@@ -642,6 +675,11 @@
               <div class="field">
                 <label for="fVacDias">¿Cuántos días de vacaciones tienes?</label>
                 <input type="number" id="fVacDias" min="1" max="365" step="1" required placeholder="Ej. 12" />
+              </div>
+              <div class="field">
+                <label for="fVacEtiqueta">Etiqueta</label>
+                <select id="fVacEtiqueta"></select>
+                <p class="dt-hint" id="vacTagHint">Elige la etiqueta de tu solicitud; la lista la crean los administradores.</p>
               </div>
               <div class="field">
                 <label for="fVacNota">Nota <span style="color:var(--ink-3);font-weight:600">(opcional)</span></label>
@@ -1078,24 +1116,30 @@
       var viewAdmin = document.getElementById("viewAdmin");
       var viewVac = document.getElementById("viewVac");
       var viewCuenta = document.getElementById("viewCuenta");
+      var viewUsuarios = document.getElementById("viewUsuarios");
       function showView(which) {
         viewExpo.hidden = which !== "expo";
         viewAdmin.hidden = which !== "admin";
         viewVac.hidden = which !== "vac";
         viewCuenta.hidden = which !== "cuenta";
+        viewUsuarios.hidden = which !== "usuarios";
         document.getElementById("btnExpo").classList.toggle("active", which === "expo");
         document.getElementById("btnAdmin").classList.toggle("active", which === "admin");
         document.getElementById("btnVac").classList.toggle("active", which === "vac");
+        document.getElementById("btnUsuarios").classList.toggle("active", which === "usuarios");
         document.getElementById("btnExpo").setAttribute("aria-pressed", String(which === "expo"));
         document.getElementById("btnAdmin").setAttribute("aria-pressed", String(which === "admin"));
         document.getElementById("btnVac").setAttribute("aria-pressed", String(which === "vac"));
+        document.getElementById("btnUsuarios").setAttribute("aria-pressed", String(which === "usuarios"));
         if (which === "admin") renderAccess();
         if (which === "vac") renderVac();
         if (which === "cuenta") renderCuenta();
+        if (which === "usuarios") renderUsuarios();
       }
       document.getElementById("btnExpo").addEventListener("click", function () { showView("expo"); });
       document.getElementById("btnAdmin").addEventListener("click", function () { showView("admin"); });
       document.getElementById("btnVac").addEventListener("click", function () { showView("vac"); });
+      document.getElementById("btnUsuarios").addEventListener("click", function () { showView("usuarios"); });
       /* Botones «Ir a…» dentro de los avisos de acceso y de Mi cuenta */
       document.addEventListener("click", function (e) {
         var b = e.target.closest("[data-go]");
@@ -1111,7 +1155,10 @@
            pendientes/usuarios/<uid>  → { nombre, correo, rol, estado, creadoEn }
                                         rol: «usuario» | «admin»
                                         estado: «pendiente» | «aprobado» | «rechazado»
-           pendientes/vacaciones/<id> → { uid, nombre, correo, dias, nota, estado, creadoEn }
+           pendientes/vacaciones/<id> → { uid, nombre, correo, dias, nota, etiqueta, estado, creadoEn }
+           pendientes/etiquetas/<id>  → { nombre, creadoEn } — la lista de etiquetas la crean
+                                        los administradores; al pedir días, el usuario elige una
+                                        y su nombre queda guardado en el campo «etiqueta».
          Alguien se registra con correo y contraseña y su cuenta queda
          «pendiente»: sin aprobación no puede usar Vacaciones ni el
          panel. La PRIMERA cuenta creada en el tablero queda aprobada
@@ -1126,7 +1173,9 @@
       var profileRef = null;
       var usersCache = {};     /* uid -> perfil, todos los usuarios del tablero */
       var vacCache = {};       /* id -> solicitud de vacaciones */
+      var etiquetasCache = {}; /* id -> etiqueta de días creada por un admin */
       var userDelArm = {};
+      var tagDelArm = {};
 
       function isAdminUser() { return !!(myProfile && myProfile.estado === "aprobado" && myProfile.rol === "admin"); }
       function isApprovedUser() { return !!(myProfile && myProfile.estado === "aprobado"); }
@@ -1204,7 +1253,7 @@
         if (!myProfile) body = "<p>Esta cuenta no tiene perfil en el tablero (pudo haber sido borrada por un administrador). Cierra sesión y crea una cuenta nueva para volver a pedir acceso.</p>";
         else if (myProfile.estado === "pendiente") body = "<p>Tu cuenta está <strong>pendiente de aprobación</strong>. En cuanto un administrador la apruebe podrás usar la pestaña de vacaciones.</p>";
         else if (myProfile.estado === "rechazado") body = "<p>Tu registro fue <strong>rechazado</strong> por un administrador del tablero.</p>";
-        else body = "<p>Tu cuenta está aprobada." + (isAdminUser() ? " Eres <strong>administrador</strong>: desde la pestaña Administrador apruebas cuentas, revisas las vacaciones y gestionas a los usuarios." : "") + "</p>";
+        else body = "<p>Tu cuenta está aprobada." + (isAdminUser() ? " Eres <strong>administrador</strong>: en la pestaña Usuarios apruebas cuentas, revisas las solicitudes de días, gestionas a los usuarios y creas las etiquetas." : "") + "</p>";
         info.innerHTML = '<div class="panel" style="max-width:640px"><h2>Mi cuenta</h2>' +
           (myProfile && myProfile.nombre ? '<p style="margin:0 0 4px"><strong>' + esc(myProfile.nombre) + "</strong></p>" : "") +
           '<p style="margin:0 0 12px;color:var(--ink-2)">' + esc(currentUser.email || "") + "</p>" +
@@ -1212,6 +1261,7 @@
           body +
           '<div class="gate-actions" style="justify-content:flex-start">' +
             (isApprovedUser() ? '<button type="button" class="btn small" data-go="vac">Ir a Vacaciones</button>' : "") +
+            (isAdminUser() ? '<button type="button" class="btn small" data-go="usuarios">Ir a Usuarios</button>' : "") +
             (isAdminUser() ? '<button type="button" class="btn small" data-go="admin">Ir al panel de administrador</button>' : "") +
             '<button type="button" class="btn small ghost" id="btnSignOut2">Cerrar sesión</button>' +
           "</div></div>";
@@ -1221,12 +1271,14 @@
         var panel = document.getElementById("adminPanel");
         if (!gate || !panel) return;
         document.getElementById("lockDot").hidden = !isAdminUser();
+        /* La pestaña Usuarios solo existe para los administradores. */
+        var btnU = document.getElementById("btnUsuarios");
+        if (btnU) btnU.hidden = !isAdminUser();
         var g = accountGateHTML(true);
-        if (g) { panel.hidden = true; gate.innerHTML = g; return; }
+        if (g) { panel.hidden = true; gate.innerHTML = g; renderUsuarios(); return; }
         gate.innerHTML = "";
         panel.hidden = false;
-        renderUsersAdmin();
-        renderVacAdmin();
+        renderUsuarios();
       }
 
       /* ---------- Vacaciones: vista del usuario ---------- */
@@ -1240,7 +1292,7 @@
         main.hidden = false;
         var mine = Object.keys(vacCache).map(function (k) {
           var v = vacCache[k] || {};
-          return { id: k, uid: v.uid, dias: v.dias, nota: v.nota, estado: v.estado, creadoEn: v.creadoEn };
+          return { id: k, uid: v.uid, dias: v.dias, nota: v.nota, etiqueta: v.etiqueta, estado: v.estado, creadoEn: v.creadoEn };
         }).filter(function (v) { return v.uid === currentUser.uid; })
           .sort(function (a, b) { return (b.creadoEn || 0) - (a.creadoEn || 0); });
         var conf = 0, pend = 0;
@@ -1256,7 +1308,7 @@
           var d = Number(v.dias) || 0;
           return '<div class="row"><div class="body"><div class="t">' + d + (d === 1 ? " día" : " días") + "</div>" +
             '<div class="meta">' + esc(fmtFecha(v.creadoEn)) + (v.nota ? " · " + esc(v.nota) : "") + "</div>" +
-            '<div class="chips">' + estadoChip(v) + "</div></div></div>";
+            '<div class="chips">' + (v.etiqueta ? '<span class="chip tag">' + esc(v.etiqueta) + "</span>" : "") + estadoChip(v) + "</div></div></div>";
         }).join("");
       }
       document.getElementById("vacForm").addEventListener("submit", function (e) {
@@ -1265,12 +1317,15 @@
         if (!fbDb || !fbReady) { toast("Aún no hay conexión con Firebase"); return; }
         var dias = parseInt(document.getElementById("fVacDias").value, 10);
         if (!(dias >= 1 && dias <= 365)) { toast("Escribe cuántos días tienes (de 1 a 365)"); return; }
+        var etiqueta = document.getElementById("fVacEtiqueta").value;
+        if (!etiqueta) { toast("Elige una etiqueta para tu solicitud"); return; }
         var nota = document.getElementById("fVacNota").value.trim();
         fbDb.ref("pendientes/vacaciones").push({
           uid: currentUser.uid, nombre: myProfile.nombre || "", correo: currentUser.email || "",
-          dias: dias, nota: nota, estado: "pendiente", creadoEn: Date.now()
+          dias: dias, nota: nota, etiqueta: etiqueta, estado: "pendiente", creadoEn: Date.now()
         }).then(function () {
           document.getElementById("vacForm").reset();
+          renderVacTagOptions();
           toast("Solicitud enviada: el administrador la revisará");
         }).catch(function () { toast("No se pudo enviar la solicitud. Revisa la conexión."); });
       });
@@ -1343,29 +1398,60 @@
       document.getElementById("pendingUsersList").addEventListener("click", onUserAction);
       document.getElementById("usersList").addEventListener("click", onUserAction);
 
-      /* ---------- Admin: revisión de vacaciones ---------- */
+      /* ---------- Admin: revisión de días, agrupada por usuario ---------- */
       function renderVacAdmin() {
         var wrap = document.getElementById("vacAdminList");
         if (!wrap) return;
         var entries = Object.keys(vacCache).map(function (k) { return { id: k, v: vacCache[k] || {} }; })
-          .sort(function (a, b) {
-            var pa = a.v.estado === "pendiente" ? 0 : 1;
-            var pb = b.v.estado === "pendiente" ? 0 : 1;
-            if (pa !== pb) return pa - pb;
-            return (b.v.creadoEn || 0) - (a.v.creadoEn || 0);
-          });
+          .sort(function (a, b) { return (b.v.creadoEn || 0) - (a.v.creadoEn || 0); });
         document.getElementById("vacAdminEmpty").hidden = entries.length > 0;
-        wrap.innerHTML = entries.map(function (e) {
-          var v = e.v;
-          var d = Number(v.dias) || 0;
-          var acts = "";
-          if (v.estado === "pendiente") {
-            acts = '<div class="acts"><button type="button" class="icon-btn done-btn" data-vact="approve" data-vid="' + esc(e.id) + '">Aprobar</button>' +
-              '<button type="button" class="icon-btn del" data-vact="reject" data-vid="' + esc(e.id) + '">Rechazar</button></div>';
-          }
-          return '<div class="row"><div class="body"><div class="t">' + esc(v.nombre || v.correo || "Usuario") + " · " + d + (d === 1 ? " día" : " días") + "</div>" +
-            '<div class="meta">' + esc(v.correo || "") + (v.creadoEn ? " · " + esc(fmtFecha(v.creadoEn)) : "") + (v.nota ? " · " + esc(v.nota) : "") + "</div>" +
-            '<div class="chips">' + estadoChip(v) + "</div></div>" + acts + "</div>";
+        var cnt = document.getElementById("vacAdminCount");
+        if (cnt) {
+          var pendN = entries.filter(function (e) { return e.v.estado === "pendiente"; }).length;
+          cnt.textContent = entries.length
+            ? entries.length + (entries.length === 1 ? " solicitud" : " solicitudes") + (pendN ? " · " + pendN + " en revisión" : "")
+            : "";
+        }
+        /* Agrupadas por usuario: primero quien tenga solicitudes en
+           revisión; dentro de cada usuario, las más nuevas primero. */
+        var groups = [];
+        var byKey = {};
+        entries.forEach(function (e) {
+          var key = e.v.uid || e.v.correo || "sin-usuario";
+          if (!byKey[key]) { byKey[key] = { nombre: e.v.nombre || "", correo: e.v.correo || "", items: [] }; groups.push(byKey[key]); }
+          byKey[key].items.push(e);
+        });
+        groups.sort(function (a, b) {
+          var pa = a.items.some(function (e) { return e.v.estado === "pendiente"; }) ? 0 : 1;
+          var pb = b.items.some(function (e) { return e.v.estado === "pendiente"; }) ? 0 : 1;
+          if (pa !== pb) return pa - pb;
+          return (a.nombre || a.correo).localeCompare(b.nombre || b.correo, "es");
+        });
+        wrap.innerHTML = groups.map(function (g) {
+          var conf = 0, pendD = 0;
+          g.items.forEach(function (e) {
+            if (e.v.estado === "aprobado") conf += Number(e.v.dias) || 0;
+            else if (e.v.estado === "pendiente") pendD += Number(e.v.dias) || 0;
+          });
+          var meta = [];
+          if (g.correo) meta.push(esc(g.correo));
+          meta.push(g.items.length + (g.items.length === 1 ? " solicitud" : " solicitudes"));
+          meta.push(conf + (conf === 1 ? " día confirmado" : " días confirmados"));
+          if (pendD) meta.push(pendD + (pendD === 1 ? " día en revisión" : " días en revisión"));
+          var rows = g.items.map(function (e) {
+            var v = e.v;
+            var d = Number(v.dias) || 0;
+            var acts = "";
+            if (v.estado === "pendiente") {
+              acts = '<div class="acts"><button type="button" class="icon-btn done-btn" data-vact="approve" data-vid="' + esc(e.id) + '">Aprobar</button>' +
+                '<button type="button" class="icon-btn del" data-vact="reject" data-vid="' + esc(e.id) + '">Rechazar</button></div>';
+            }
+            return '<div class="row"><div class="body"><div class="t">' + d + (d === 1 ? " día" : " días") + "</div>" +
+              '<div class="meta">' + (v.creadoEn ? esc(fmtFecha(v.creadoEn)) : "") + (v.nota ? " · " + esc(v.nota) : "") + "</div>" +
+              '<div class="chips">' + (v.etiqueta ? '<span class="chip tag">' + esc(v.etiqueta) + "</span>" : "") + estadoChip(v) + "</div></div>" + acts + "</div>";
+          }).join("");
+          return '<div class="admin-month-head"><h3>' + esc(g.nombre || g.correo || "Usuario") + "</h3><span>" + meta.join(" · ") + "</span></div>" +
+            '<div class="admin-list">' + rows + "</div>";
         }).join("");
       }
       document.getElementById("vacAdminList").addEventListener("click", function (e) {
@@ -1375,6 +1461,98 @@
         fbDb.ref("pendientes/vacaciones/" + btn.getAttribute("data-vid")).update({
           estado: aprobado ? "aprobado" : "rechazado", revisadoEn: Date.now(), revisadoPor: currentUser.email || ""
         }).then(function () { toast(aprobado ? "Solicitud de vacaciones aprobada" : "Solicitud de vacaciones rechazada"); });
+      });
+
+      /* ---------- Pestaña Usuarios (solo administradores) ----------
+         Aquí vive todo lo de cuentas: las solicitudes de crear usuario
+         (cuentas por aprobar), la lista de usuarios del tablero, las
+         solicitudes de días agrupadas por usuario y la lista de
+         etiquetas. El botón de la barra solo aparece cuando la cuenta
+         es de un administrador aprobado; si alguien llega a la vista
+         sin serlo, ve el aviso de acceso. */
+      function renderUsuarios() {
+        var gate = document.getElementById("usuariosGate");
+        var main = document.getElementById("usuariosMain");
+        if (!gate || !main) return;
+        var g = accountGateHTML(true);
+        if (g) { main.hidden = true; gate.innerHTML = g; return; }
+        gate.innerHTML = "";
+        main.hidden = false;
+        renderUsersAdmin();
+        renderVacAdmin();
+        renderEtiquetas();
+      }
+
+      /* ---------- Etiquetas de días (las crean los administradores) ----------
+         pendientes/etiquetas/<id> → { nombre, creadoEn }
+         Al pedir días, el usuario elige una etiqueta de esta lista y
+         la solicitud guarda el nombre elegido en su campo «etiqueta». */
+      function etiquetaList() {
+        return Object.keys(etiquetasCache).map(function (k) {
+          var t = etiquetasCache[k] || {};
+          return { id: k, nombre: t.nombre || "", creadoEn: t.creadoEn || 0 };
+        }).filter(function (t) { return t.nombre; })
+          .sort(function (a, b) { return a.nombre.localeCompare(b.nombre, "es"); });
+      }
+      function renderEtiquetas() {
+        var wrap = document.getElementById("tagList");
+        if (wrap) {
+          var list = etiquetaList();
+          var emptyEl = document.getElementById("tagEmpty");
+          if (emptyEl) emptyEl.hidden = list.length > 0;
+          wrap.innerHTML = list.map(function (t) {
+            return '<div class="row"><div class="body"><div class="t">' + esc(t.nombre) + "</div></div>" +
+              '<div class="acts"><button type="button" class="icon-btn del' + (tagDelArm[t.id] ? " confirm" : "") + '" data-tact="del" data-tid="' + esc(t.id) + '">' + (tagDelArm[t.id] ? "¿Borrar?" : "Borrar") + "</button></div></div>";
+          }).join("");
+        }
+        renderVacTagOptions();
+      }
+      /* El selector de etiqueta del formulario de Vacaciones se llena
+         con la lista que crean los administradores; sin etiquetas no
+         se puede enviar la solicitud. */
+      function renderVacTagOptions() {
+        var sel = document.getElementById("fVacEtiqueta");
+        if (!sel) return;
+        var prev = sel.value;
+        var list = etiquetaList();
+        var hint = document.getElementById("vacTagHint");
+        if (!list.length) {
+          sel.innerHTML = '<option value="">Sin etiquetas disponibles</option>';
+          sel.disabled = true;
+          if (hint) hint.textContent = "Todavía no hay etiquetas: un administrador debe crear la lista antes de que puedas enviar tu solicitud.";
+          return;
+        }
+        sel.disabled = false;
+        sel.innerHTML = '<option value="">Elige una etiqueta…</option>' + list.map(function (t) {
+          return '<option value="' + esc(t.nombre) + '">' + esc(t.nombre) + "</option>";
+        }).join("");
+        if (prev && list.some(function (t) { return t.nombre === prev; })) sel.value = prev;
+        if (hint) hint.textContent = "Elige la etiqueta de tu solicitud; la lista la crean los administradores.";
+      }
+      document.getElementById("tagForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!isAdminUser() || !fbDb) return;
+        var nombre = document.getElementById("fTagName").value.trim();
+        if (!nombre) { toast("Escribe el nombre de la etiqueta"); return; }
+        var dup = etiquetaList().some(function (t) { return t.nombre.toLowerCase() === nombre.toLowerCase(); });
+        if (dup) { toast("Esa etiqueta ya existe"); return; }
+        fbDb.ref("pendientes/etiquetas").push({ nombre: nombre, creadoEn: Date.now() }).then(function () {
+          document.getElementById("fTagName").value = "";
+          toast("Etiqueta creada: " + nombre);
+        }).catch(function () { toast("No se pudo crear la etiqueta. Revisa la conexión."); });
+      });
+      document.getElementById("tagList").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-tact]");
+        if (!btn || !isAdminUser() || !fbDb) return;
+        var id = btn.getAttribute("data-tid");
+        if (tagDelArm[id]) {
+          delete tagDelArm[id];
+          fbDb.ref("pendientes/etiquetas/" + id).remove().then(function () { toast("Etiqueta borrada"); });
+        } else {
+          tagDelArm[id] = true;
+          renderEtiquetas();
+          setTimeout(function () { if (tagDelArm[id]) { delete tagDelArm[id]; renderEtiquetas(); } }, 3000);
+        }
       });
 
       /* ---------- Iniciar sesión y crear cuenta ---------- */
@@ -1875,6 +2053,7 @@
       renderCuenta();
       renderAccess();
       renderVac();
+      renderEtiquetas();
       updateSaveBar();
 
       /* ---------- Arranque: copia local inmediata + Firebase en vivo ----------
@@ -1966,6 +2145,10 @@
                   vacCache = s.val() || {};
                   renderVac();
                   if (isAdminUser()) { renderVacAdmin(); renderUsersAdmin(); }
+                });
+                fbDb.ref("pendientes/etiquetas").on("value", function (s) {
+                  etiquetasCache = s.val() || {};
+                  renderEtiquetas();
                 });
               }
               /* La sesión anónima es la de lectura pública del tablero;
