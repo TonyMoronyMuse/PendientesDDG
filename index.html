@@ -4,7 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
+    <!-- Instalable en la pantalla principal (PWA): manifiesto, iconos
+         y colores de tema para Chrome en Android y Safari en iPhone. -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#151b22" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="Pendientes DDG" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Pendientes DDG" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
     <title>Pendientes DDG</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -459,6 +471,32 @@
       @media (max-width: 900px) { .auth-grid { grid-template-columns: 1fr; } }
       @media (max-width: 560px) { .session-box { width: 100%; } }
 
+      /* ---------- Instalar en la pantalla principal ---------- */
+      .install-btn {
+        border-color: var(--brand); color: var(--brand-ink); background: var(--media-bg);
+        white-space: nowrap; flex: none;
+      }
+      .install-btn svg { width: 16px; height: 16px; flex: none; }
+      .install-overlay {
+        position: fixed; inset: 0; z-index: 60; padding: 18px;
+        background: rgba(10, 14, 19, .55);
+        display: flex; align-items: center; justify-content: center;
+      }
+      .install-dialog {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); padding: 24px 22px 20px;
+        width: 100%; max-width: 430px; max-height: calc(100dvh - 36px); overflow-y: auto;
+      }
+      .install-dialog h2 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 800; }
+      .install-dialog p { margin: 0 0 12px; color: var(--ink-2); font-size: .95rem; }
+      .install-dialog ol { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 8px; }
+      .install-dialog ol li { font-size: .95rem; overflow-wrap: anywhere; }
+      .install-dialog .note-box {
+        background: var(--surface-2); border-radius: 10px; padding: 11px 13px;
+        font-size: .9rem; color: var(--ink-2); margin: 0 0 16px; overflow-wrap: anywhere;
+      }
+      .install-dialog .note-box strong { color: var(--ink); }
+
       /* ---------- Toast ---------- */
       #toast {
         position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px);
@@ -536,6 +574,10 @@
           </button>
         </nav>
         <div class="session-box" id="sessionBox"></div>
+        <button class="btn small install-btn" type="button" id="btnInstall" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span>Instalar app</span>
+        </button>
       </div>
     </header>
 
@@ -882,6 +924,19 @@
         <div id="cuentaInfo" hidden></div>
       </section>
     </main>
+
+    <!-- Ayuda para instalar en la pantalla principal cuando Chrome no
+         ofrece la instalación automática (p. ej. dentro de la vista de
+         Muse): pasos con el menú del propio navegador. -->
+    <div class="install-overlay" id="installHelp" hidden>
+      <div class="install-dialog" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle">
+        <h2 id="installHelpTitle">Instalar en la pantalla principal</h2>
+        <div id="installHelpBody"></div>
+        <div class="form-actions">
+          <button type="button" class="btn primary" id="btnInstallHelpClose" style="flex:0 1 auto">Entendido</button>
+        </div>
+      </div>
+    </div>
 
     <div id="toast" role="status" aria-live="polite"></div>
 
@@ -2885,6 +2940,82 @@
          respaldo del nuevo día; si el de hoy ya está al corriente, no
          hace nada. */
       setInterval(function () { ensureDailyBackup(false); }, 60000);
+
+      /* ---------- Instalar en la pantalla principal (PWA) ----------
+         La página trae manifiesto (data:application/octet-stream;base64,eyJiYWNrZ3JvdW5kX2NvbG9yIjoiI2VkZjBmNCIsImRlc2NyaXB0aW9uIjoiVGFibGVybyBkZSBwZW5kaWVudGVzIGRlbCBEZXBhcnRhbWVudG8gZGUgRGlzZcOxbyBHcsOhZmljbyBkZSBsYSBVQUJDOiBleHBvc2ljacOzbiwgdmFjYWNpb25lcywgdXN1YXJpb3MgeSBwYW5lbCBkZSBhZG1pbmlzdHJhZG9yLiIsImRpciI6Imx0ciIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiaWNvbnMiOlt7InB1cnBvc2UiOiJhbnkiLCJzaXplcyI6IjE5MngxOTIiLCJzcmMiOiJpY29uLTE5Mi5wbmciLCJ0eXBlIjoiaW1hZ2UvcG5nIn0seyJwdXJwb3NlIjoiYW55Iiwic2l6ZXMiOiI1MTJ4NTEyIiwic3JjIjoiaWNvbi01MTIucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9LHsicHVycG9zZSI6Im1hc2thYmxlIiwic2l6ZXMiOiI1MTJ4NTEyIiwic3JjIjoiaWNvbi1tYXNrYWJsZS01MTIucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9XSwiaWQiOiIuLi9pbmRleC5odG1sIiwibGFuZyI6ImVzLU1YIiwibmFtZSI6IlBlbmRpZW50ZXMgRERHIiwib3JpZW50YXRpb24iOiJhbnkiLCJzY29wZSI6Ii4uLyIsInNob3J0X25hbWUiOiJQZW5kaWVudGVzIERERyIsInN0YXJ0X3VybCI6Ii4uL2luZGV4Lmh0bWwiLCJ0aGVtZV9jb2xvciI6IiMxMzFhMjIifQ==) e
+         iconos de 192 y 512 px, que es lo que Chrome pide para ofrecer
+         la instalación. Cuando Chrome lanza «beforeinstallprompt», el
+         botón «Instalar app» de la barra superior abre ese aviso
+         nativo. Si el aviso no llega —por ejemplo, cuando la página se
+         ve dentro de la vista de Muse, que no es Chrome completo— el
+         botón muestra los pasos para hacerlo desde el menú de Chrome
+         o de Safari. Ya instalada (modo standalone), el botón se
+         oculta solo. */
+      var deferredInstallPrompt = null;
+      var btnInstall = document.getElementById("btnInstall");
+      var installHelp = document.getElementById("installHelp");
+      var installHelpBody = document.getElementById("installHelpBody");
+      function isStandaloneApp() {
+        return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+      }
+      function refreshInstallButton() {
+        if (!btnInstall) return;
+        btnInstall.hidden = isStandaloneApp();
+      }
+      function installHelpHTML() {
+        var ua = navigator.userAgent || "";
+        var isIOS = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && "ontouchend" in document);
+        if (isIOS) {
+          return "<p>En iPhone la instalación se hace desde <strong>Safari</strong> (Chrome para iOS no puede instalar páginas):</p>" +
+            "<ol>" +
+            "<li>Abre esta página en <strong>Safari</strong>.</li>" +
+            "<li>Toca el botón <strong>Compartir</strong> (el cuadro con la flecha hacia arriba).</li>" +
+            "<li>Elige <strong>«Agregar a pantalla de inicio»</strong>.</li>" +
+            "<li>Confirma con <strong>«Agregar»</strong>: el tablero queda como app, con su propio icono.</li>" +
+            "</ol>";
+        }
+        return "<p>Si estás viendo el tablero <strong>dentro de la app de Muse</strong>, desde ahí no se puede instalar: primero ábrelo en Chrome.</p>" +
+          "<ol>" +
+          "<li>Toca el menú <strong>⋮</strong> de esta vista y elige <strong>«Abrir en Chrome»</strong> (o copia la dirección y pégala en Chrome).</li>" +
+          "<li>Ya en <strong>Chrome</strong>, toca el menú <strong>⋮</strong> de arriba a la derecha.</li>" +
+          "<li>Elige <strong>«Instalar app»</strong> o <strong>«Agregar a pantalla principal»</strong>.</li>" +
+          "<li>Confirma con <strong>«Instalar»</strong>: el tablero queda en tu pantalla principal, con su propio icono.</li>" +
+          "</ol>" +
+          '<p class="note-box">Si en Chrome tampoco aparece la opción, deja la página abierta unos segundos y vuelve a abrir el menú <strong>⋮</strong>: Chrome tarda un momento en ofrecer la instalación. El botón <strong>«Instalar app»</strong> de la barra superior también la abre en cuanto Chrome la tiene lista.</p>';
+      }
+      if (btnInstall) {
+        btnInstall.addEventListener("click", function () {
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.then(function (choice) {
+              if (choice && choice.outcome === "accepted") toast("Instalando Pendientes DDG…");
+              deferredInstallPrompt = null;
+              refreshInstallButton();
+            }).catch(function () { deferredInstallPrompt = null; });
+          } else {
+            installHelpBody.innerHTML = installHelpHTML();
+            installHelp.hidden = false;
+          }
+        });
+      }
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        refreshInstallButton();
+      });
+      window.addEventListener("appinstalled", function () {
+        deferredInstallPrompt = null;
+        if (btnInstall) btnInstall.hidden = true;
+        toast("Pendientes DDG quedó instalado en tu pantalla principal");
+      });
+      document.getElementById("btnInstallHelpClose").addEventListener("click", function () { installHelp.hidden = true; });
+      installHelp.addEventListener("click", function (e) { if (e.target === installHelp) installHelp.hidden = true; });
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () { /* sin service worker la página funciona igual */ });
+        });
+      }
+      refreshInstallButton();
     </script>
   </body>
 </html>
