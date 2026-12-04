@@ -396,6 +396,28 @@
       .chip.pend { background: var(--media-bg); color: var(--media-ink); }
       .chip.rej { background: var(--alta-bg); color: var(--alta-ink); }
       .chip.tag { background: var(--brand); color: #1c1304; }
+      /* ---------- Etiquetas con color propio ---------- */
+      .tag-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; display: inline-block; border: 2px solid rgba(0,0,0,.14); vertical-align: -2px; }
+      .tag-color-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .tag-color-row input[type="color"] {
+        width: 58px; height: 46px; padding: 3px; border: 1.5px solid var(--line);
+        border-radius: 10px; background: var(--bg-panel); cursor: pointer; flex: none;
+      }
+      .tag-swatches { display: flex; gap: 7px; flex-wrap: wrap; }
+      .tag-swatches button {
+        width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid transparent;
+        padding: 0; flex: none;
+      }
+      .tag-swatches button.sel { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
+      .tag-color-edit { display: inline-flex; align-items: center; gap: 7px; font-size: .82rem; font-weight: 700; color: var(--ink-2); }
+      .tag-color-edit input[type="color"] {
+        width: 40px; height: 34px; padding: 2px; border: 1.5px solid var(--line);
+        border-radius: 8px; background: var(--bg-panel); cursor: pointer;
+      }
+      /* ---------- Usuarios del tablero (vista simple) ---------- */
+      .user-simple { align-items: center; }
+      .user-simple .t { font-size: 1.05rem; }
+      .user-simple .acts { align-items: center; }
       .field select {
         width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
         background: var(--bg-panel); padding: 11px 12px; min-height: 46px;
@@ -669,7 +691,7 @@
                 <div class="admin-list" id="usersList"></div>
                 <div class="empty" id="usersEmpty" style="padding:22px 16px" hidden>
                   <strong>Aún no hay usuarios</strong>
-                  Las cuentas del tablero se listan aquí, con su rol y sus días confirmados.
+                  Las cuentas del tablero se listan aquí, solo con el usuario, su etiqueta y sus botones.
                 </div>
               </div>
               <form class="panel" id="tagForm" autocomplete="off" style="margin-top:18px">
@@ -678,6 +700,14 @@
                 <div class="field">
                   <label for="fTagName">Nueva etiqueta</label>
                   <input type="text" id="fTagName" maxlength="40" placeholder="Ej. Vacaciones, Permiso, Día económico" />
+                </div>
+                <div class="field">
+                  <label for="fTagColor">Color de la etiqueta</label>
+                  <div class="tag-color-row">
+                    <input type="color" id="fTagColor" value="#2563eb" aria-label="Color de la nueva etiqueta" />
+                    <div class="tag-swatches" id="tagSwatches" role="group" aria-label="Colores sugeridos"></div>
+                  </div>
+                  <p class="dt-hint">Cada etiqueta tiene su propio color: así se ve en las solicitudes, en los perfiles y en los movimientos. También puedes cambiar el color de una etiqueta ya creada desde su fila.</p>
                 </div>
                 <div class="form-actions">
                   <button class="btn primary" type="submit">Agregar etiqueta</button>
@@ -700,7 +730,7 @@
           </div>
           <div class="panel" style="margin-top:18px">
             <h2>Oficios registrados</h2>
-            <p class="scope-note">Cada vez que se da «Usar días» queda un oficio aquí, con los usuarios que tomaron días, la nota y el adjunto. El mismo registro aparece en el perfil de cada usuario como movimiento.</p>
+            <p class="scope-note">Cada vez que se da «Usar días» queda un oficio aquí, con los usuarios que tomaron días, la nota y el adjunto. El mismo registro aparece en el perfil de cada usuario como movimiento. Como administrador puedes <strong>borrar</strong> un oficio (por ejemplo, uno de prueba): desaparece de todos los perfiles y sus días vuelven al saldo de cada usuario.</p>
             <div class="admin-list" id="canjeHistory"></div>
             <div class="empty" id="canjeHistoryEmpty" style="padding:22px 16px">
               <strong>Sin oficios todavía</strong>
@@ -1261,7 +1291,7 @@
                                         — los oficios con los que un administrador registra los días
                                         que uno o varios usuarios van a tomar; el registro queda
                                         en el perfil de cada usuario y descuenta de su saldo.
-           pendientes/etiquetas/<id>  → { nombre, creadoEn } — la lista de etiquetas la crean
+           pendientes/etiquetas/<id>  → { nombre, color, creadoEn } — la lista de etiquetas la crean
                                         los administradores; al pedir días, el usuario elige una
                                         y su nombre queda guardado en el campo «etiqueta».
          Alguien se registra con correo y contraseña y su cuenta queda
@@ -1282,6 +1312,8 @@
       var etiquetasCache = {}; /* id -> etiqueta de días creada por un admin */
       var userDelArm = {};
       var tagDelArm = {};
+      var vacDelArm = {};   /* confirmación de borrado de solicitudes de días (registros) */
+      var canjeDelArm = {}; /* confirmación de borrado de oficios (registros) */
 
       function isAdminUser() { return !!(myProfile && myProfile.estado === "aprobado" && myProfile.rol === "admin"); }
       function isApprovedUser() { return !!(myProfile && myProfile.estado === "aprobado"); }
@@ -1340,6 +1372,46 @@
           .replace(/\s+/g, " ").trim();
       }
       function isHourTag(nombre) { return normTagName(nombre) === "dia por dia"; }
+      /* ---------- Color específico de cada etiqueta ----------
+         Cada etiqueta guarda su color (campo «color», elegido por un
+         admin al crearla y editable desde su fila). Las etiquetas
+         creadas antes de que existieran los colores reciben uno fijo
+         de esta paleta según su nombre, para que también se vean con
+         un color propio y siempre el mismo. */
+      var TAG_PALETTE = ["#2563eb", "#dc2626", "#059669", "#d97706", "#0891b2", "#e11d48", "#65a30d", "#ea580c", "#0f766e", "#b45309", "#be185d", "#4d7c0f"];
+      function isHexColor(s) { return typeof s === "string" && /^#[0-9a-fA-F]{6}$/.test(s); }
+      function tagColor(nombre) {
+        var list = typeof etiquetaList === "function" ? etiquetaList() : [];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].nombre === nombre && isHexColor(list[i].color)) return list[i].color;
+        }
+        var h = 0;
+        var n = normTagName(nombre);
+        for (var j = 0; j < n.length; j++) h = (h * 31 + n.charCodeAt(j)) >>> 0;
+        return TAG_PALETTE[h % TAG_PALETTE.length];
+      }
+      function tagTextColor(hex) {
+        if (!isHexColor(hex)) return "#ffffff";
+        var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+        return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? "#1c1304" : "#ffffff";
+      }
+      function tagChipHTML(nombre) {
+        if (!nombre) return "";
+        var c = tagColor(nombre);
+        return '<span class="chip tag" style="background:' + c + ";color:" + tagTextColor(c) + '">' + esc(nombre) + "</span>";
+      }
+      /* ---------- Día por día en la cuenta general ----------
+         En la cuenta general (vista de Vacaciones) las horas de
+         «Día por día» cuentan como días: cada 8 horas son 1 día. */
+      function horasComoDias(horas) { return (Number(horas) || 0) / 8; }
+      function fmtNum(n) {
+        var r = Math.round((Number(n) || 0) * 1000) / 1000;
+        return String(r);
+      }
+      function fmtDiasEq(horas) {
+        var d = horasComoDias(horas);
+        return fmtNum(d) + (d === 1 || d === -1 ? " día" : " días");
+      }
       /* Adjunto de un oficio: miniatura si es imagen y enlace de
          descarga con el nombre original del archivo. */
       function adjuntoHTML(c) {
@@ -1460,7 +1532,10 @@
             '<span class="chip user">' + b.diasUsed + " usados</span>" +
             '<span class="chip ' + (b.diasSaldo < 0 ? "rej" : "pend") + '">Saldo: ' + b.diasSaldo + (b.diasSaldo === 1 || b.diasSaldo === -1 ? " día" : " días") + "</span>";
           if (b.horasConf || b.horasUsed) {
-            chips += '<span class="chip tag">Día por día: ' + b.horasConf + " h otorgadas · " + b.horasUsed + " usadas · saldo " + b.horasSaldo + " h</span>";
+            /* En la cuenta general cada 8 h de «Día por día» son 1 día. */
+            var saldoTotal = b.diasSaldo + horasComoDias(b.horasSaldo);
+            chips += tagChipHTML("Día por día") + '<span class="chip user">Día por día: ' + b.horasConf + " h otorgadas (=" + fmtDiasEq(b.horasConf) + ") · " + b.horasUsed + " usadas · saldo " + b.horasSaldo + " h (=" + fmtDiasEq(b.horasSaldo) + ")</span>" +
+              '<span class="chip ' + (saldoTotal < 0 ? "rej" : "pend") + '">Saldo total con día por día: ' + fmtNum(saldoTotal) + (saldoTotal === 1 || saldoTotal === -1 ? " día" : " días") + "</span>";
           }
           var acts = (isMe || isAdminUser())
             ? '<div class="acts"><button type="button" class="icon-btn" data-profile="' + esc(e.uid) + '">' + (isMe ? "Mi perfil" : "Ver perfil") + "</button></div>"
@@ -1469,14 +1544,16 @@
             '<div class="meta">' + esc(e.p.correo || "") + "</div>" +
             '<div class="chips">' + chips + "</div></div>" + acts + "</div>";
         });
-        document.getElementById("ovOtorgados").textContent = tO;
-        document.getElementById("ovUsados").textContent = tU;
-        document.getElementById("ovSaldo").textContent = tS;
+        /* Cuenta general: los totales de arriba YA incluyen las horas
+           de «Día por día» convertidas a días (cada 8 horas = 1 día). */
+        document.getElementById("ovOtorgados").textContent = fmtNum(tO + horasComoDias(tHO));
+        document.getElementById("ovUsados").textContent = fmtNum(tU + horasComoDias(tHU));
+        document.getElementById("ovSaldo").textContent = fmtNum(tS + horasComoDias(tHS));
         document.getElementById("ovUsuarios").textContent = users.length;
         var hn = document.getElementById("ovHorasNote");
         if (tHO || tHU) {
           hn.hidden = false;
-          hn.innerHTML = "También hay horas de la etiqueta <strong>«Día por día»</strong>: <strong>" + tHO + "</strong> otorgadas, <strong>" + tHU + "</strong> usadas y <strong>" + tHS + "</strong> disponibles en total.";
+          hn.innerHTML = "En esta cuenta general, las horas de la etiqueta <strong>«Día por día»</strong> cuentan como días: <strong>cada 8 horas son 1 día</strong>. Hay <strong>" + tHO + " h</strong> otorgadas (=" + fmtDiasEq(tHO) + "), <strong>" + tHU + " h</strong> usadas (=" + fmtDiasEq(tHU) + ") y <strong>" + tHS + " h</strong> disponibles (=" + fmtDiasEq(tHS) + "), ya sumadas en los totales de arriba. Solo en días, sin convertir: " + tO + " otorgados, " + tU + " usados y saldo " + tS + ".";
         } else hn.hidden = true;
         document.getElementById("ovCount").textContent = users.length ? users.length + (users.length === 1 ? " usuario" : " usuarios") : "";
         document.getElementById("ovEmpty").hidden = users.length > 0;
@@ -1529,6 +1606,24 @@
           '<div class="chips">' + rolChip(p) + estadoChip(p) + "</div></div>" +
           (acts ? '<div class="acts">' + acts + "</div>" : "") + "</div>";
       }
+      /* Fila simple de «Usuarios del tablero»: solo el usuario, su
+         etiqueta (su rol) y los botones de perfil, borrar y hacer
+         admin. Sin correo, sin fechas y sin saldos: eso vive en el
+         perfil de cada usuario. */
+      function userRowSimpleHTML(uid, p) {
+        var isMe = currentUser && uid === currentUser.uid;
+        var acts = '<button type="button" class="icon-btn" data-uact="profile" data-uid="' + esc(uid) + '">Perfil</button>';
+        if (p.estado === "aprobado") {
+          if (p.rol === "admin") acts += '<button type="button" class="icon-btn" data-uact="demote" data-uid="' + esc(uid) + '">Quitar admin</button>';
+          else acts += '<button type="button" class="icon-btn" data-uact="promote" data-uid="' + esc(uid) + '">Hacer admin</button>';
+        }
+        if (!isMe) {
+          acts += '<button type="button" class="icon-btn del' + (userDelArm[uid] ? " confirm" : "") + '" data-uact="del" data-uid="' + esc(uid) + '">' + (userDelArm[uid] ? "¿Borrar?" : "Borrar") + "</button>";
+        }
+        return '<div class="row user-simple"><div class="body"><div class="t">' + esc(p.nombre || "(sin nombre)") + (isMe ? " (tú)" : "") + "</div>" +
+          '<div class="chips">' + rolChip(p) + "</div></div>" +
+          '<div class="acts">' + acts + "</div></div>";
+      }
       function renderUsersAdmin() {
         var pendWrap = document.getElementById("pendingUsersList");
         if (!pendWrap) return;
@@ -1539,7 +1634,7 @@
         document.getElementById("pendingUsersEmpty").hidden = pend.length > 0;
         pendWrap.innerHTML = pend.map(function (e) { return userRowHTML(e.uid, e.p); }).join("");
         document.getElementById("usersEmpty").hidden = entries.length > 0;
-        document.getElementById("usersList").innerHTML = entries.map(function (e) { return userRowHTML(e.uid, e.p); }).join("");
+        document.getElementById("usersList").innerHTML = entries.map(function (e) { return userRowSimpleHTML(e.uid, e.p); }).join("");
       }
       function onUserAction(e) {
         var btn = e.target.closest("button[data-uact]");
@@ -1617,26 +1712,75 @@
           if (pendD || pendH) meta.push("en revisión: " + cantLabel(pendD, pendH));
           var rows = g.items.map(function (e) {
             var v = e.v;
-            var acts = "";
+            var btns = "";
             if (v.estado === "pendiente") {
-              acts = '<div class="acts"><button type="button" class="icon-btn done-btn" data-vact="approve" data-vid="' + esc(e.id) + '">Aprobar</button>' +
-                '<button type="button" class="icon-btn del" data-vact="reject" data-vid="' + esc(e.id) + '">Rechazar</button></div>';
+              btns += '<button type="button" class="icon-btn done-btn" data-vact="approve" data-vid="' + esc(e.id) + '">Aprobar</button>' +
+                '<button type="button" class="icon-btn del" data-vact="reject" data-vid="' + esc(e.id) + '">Rechazar</button>';
             }
+            /* El admin también puede BORRAR el registro (útil para
+               limpiar pruebas): pide confirmación en el mismo botón. */
+            btns += '<button type="button" class="icon-btn del' + (vacDelArm[e.id] ? " confirm" : "") + '" data-vact="del" data-vid="' + esc(e.id) + '">' + (vacDelArm[e.id] ? "¿Borrar?" : "Borrar") + "</button>";
+            var acts = '<div class="acts">' + btns + "</div>";
             return '<div class="row"><div class="body"><div class="t">' + esc(cantLabel(reqDias(v), reqHoras(v))) + "</div>" +
               '<div class="meta">' + (v.creadoEn ? esc(fmtFecha(v.creadoEn)) : "") + (v.nota ? " · " + esc(v.nota) : "") + "</div>" +
-              '<div class="chips">' + (v.etiqueta ? '<span class="chip tag">' + esc(v.etiqueta) + "</span>" : "") + estadoChip(v) + "</div></div>" + acts + "</div>";
+              '<div class="chips">' + tagChipHTML(v.etiqueta) + estadoChip(v) + "</div></div>" + acts + "</div>";
           }).join("");
           return '<div class="admin-month-head"><h3>' + esc(g.nombre || g.correo || "Usuario") + "</h3><span>" + meta.join(" · ") + "</span></div>" +
             '<div class="admin-list">' + rows + "</div>";
         }).join("");
       }
-      document.getElementById("vacAdminList").addEventListener("click", function (e) {
-        var btn = e.target.closest("button[data-vact]");
+      /* Acciones del admin sobre una solicitud de días: aprobar,
+         rechazar o BORRAR el registro por completo (para limpiar
+         pruebas). El borrado pide confirmación en el mismo botón y
+         al borrar, la solicitud desaparece también del perfil y de
+         los movimientos del usuario, y deja de contar en su saldo. */
+      function handleVacAction(btn) {
         if (!btn || !isAdminUser() || !fbDb) return;
-        var aprobado = btn.getAttribute("data-vact") === "approve";
-        fbDb.ref("pendientes/vacaciones/" + btn.getAttribute("data-vid")).update({
+        var act = btn.getAttribute("data-vact");
+        var vid = btn.getAttribute("data-vid");
+        if (!vid) return;
+        if (act === "del") {
+          if (vacDelArm[vid]) {
+            delete vacDelArm[vid];
+            fbDb.ref("pendientes/vacaciones/" + vid).remove().then(function () { toast("Registro borrado"); })
+              .catch(function () { toast("No se pudo borrar el registro. Revisa la conexión."); });
+          } else {
+            vacDelArm[vid] = true;
+            renderVacAdmin();
+            if (typeof renderPerfil === "function") renderPerfil();
+            setTimeout(function () {
+              if (vacDelArm[vid]) { delete vacDelArm[vid]; renderVacAdmin(); if (typeof renderPerfil === "function") renderPerfil(); }
+            }, 3000);
+          }
+          return;
+        }
+        var aprobado = act === "approve";
+        fbDb.ref("pendientes/vacaciones/" + vid).update({
           estado: aprobado ? "aprobado" : "rechazado", revisadoEn: Date.now(), revisadoPor: currentUser.email || ""
         }).then(function () { toast(aprobado ? "Solicitud de vacaciones aprobada" : "Solicitud de vacaciones rechazada"); });
+      }
+      /* Borrar un oficio completo (registro de días usados): sale del
+         historial y del perfil de todos los usuarios del oficio, y
+         sus días vuelven al saldo de cada uno. */
+      function handleCanjeDelete(btn) {
+        if (!btn || !isAdminUser() || !fbDb) return;
+        var cid = btn.getAttribute("data-cdel");
+        if (!cid) return;
+        if (canjeDelArm[cid]) {
+          delete canjeDelArm[cid];
+          fbDb.ref("pendientes/canjes/" + cid).remove().then(function () { toast("Oficio borrado: los días volvieron al saldo de cada usuario"); })
+            .catch(function () { toast("No se pudo borrar el oficio. Revisa la conexión."); });
+        } else {
+          canjeDelArm[cid] = true;
+          renderCanjesAdmin();
+          if (typeof renderPerfil === "function") renderPerfil();
+          setTimeout(function () {
+            if (canjeDelArm[cid]) { delete canjeDelArm[cid]; renderCanjesAdmin(); if (typeof renderPerfil === "function") renderPerfil(); }
+          }, 3000);
+        }
+      }
+      document.getElementById("vacAdminList").addEventListener("click", function (e) {
+        handleVacAction(e.target.closest("button[data-vact]"));
       });
 
       /* ---------- Pestaña Usuarios (solo administradores) ----------
@@ -1662,13 +1806,13 @@
       }
 
       /* ---------- Etiquetas de días (las crean los administradores) ----------
-         pendientes/etiquetas/<id> → { nombre, creadoEn }
+         pendientes/etiquetas/<id> → { nombre, color, creadoEn } — cada etiqueta con su color propio
          Al pedir días, el usuario elige una etiqueta de esta lista y
          la solicitud guarda el nombre elegido en su campo «etiqueta». */
       function etiquetaList() {
         return Object.keys(etiquetasCache).map(function (k) {
           var t = etiquetasCache[k] || {};
-          return { id: k, nombre: t.nombre || "", creadoEn: t.creadoEn || 0 };
+          return { id: k, nombre: t.nombre || "", color: isHexColor(t.color) ? t.color : "", creadoEn: t.creadoEn || 0 };
         }).filter(function (t) { return t.nombre; })
           .sort(function (a, b) { return a.nombre.localeCompare(b.nombre, "es"); });
       }
@@ -1679,7 +1823,9 @@
           var emptyEl = document.getElementById("tagEmpty");
           if (emptyEl) emptyEl.hidden = list.length > 0;
           wrap.innerHTML = list.map(function (t) {
-            return '<div class="row"><div class="body"><div class="t">' + esc(t.nombre) + "</div></div>" +
+            var c = tagColor(t.nombre);
+            return '<div class="row"><span class="tag-dot" style="background:' + c + '" aria-hidden="true"></span><div class="body"><div class="t">' + esc(t.nombre) + "</div>" +
+              '<div class="meta"><label class="tag-color-edit">Color <input type="color" value="' + c + '" data-tcolor="' + esc(t.id) + '" aria-label="Color de la etiqueta ' + esc(t.nombre) + '"></label></div></div>' +
               '<div class="acts"><button type="button" class="icon-btn del' + (tagDelArm[t.id] ? " confirm" : "") + '" data-tact="del" data-tid="' + esc(t.id) + '">' + (tagDelArm[t.id] ? "¿Borrar?" : "Borrar") + "</button></div></div>";
           }).join("");
         }
@@ -1716,6 +1862,9 @@
         var inp = document.getElementById("fVacDias");
         if (!sel || !lbl || !inp) return;
         var enHoras = isHourTag(sel.value);
+        /* El selector se tiñe con el color propio de la etiqueta elegida. */
+        sel.style.borderColor = sel.value ? tagColor(sel.value) : "";
+        sel.style.boxShadow = sel.value ? "inset 0 0 0 1px " + tagColor(sel.value) : "";
         lbl.textContent = enHoras ? "¿Cuántas horas tienes? (la etiqueta «Día por día» se cuenta en horas)" : "¿Cuántos días de vacaciones tienes?";
         inp.max = enHoras ? "2920" : "365";
         inp.placeholder = enHoras ? "Ej. 16" : "Ej. 12";
@@ -1728,7 +1877,9 @@
         if (!nombre) { toast("Escribe el nombre de la etiqueta"); return; }
         var dup = etiquetaList().some(function (t) { return t.nombre.toLowerCase() === nombre.toLowerCase(); });
         if (dup) { toast("Esa etiqueta ya existe"); return; }
-        fbDb.ref("pendientes/etiquetas").push({ nombre: nombre, creadoEn: Date.now() }).then(function () {
+        var colorEl = document.getElementById("fTagColor");
+        var color = colorEl && isHexColor(colorEl.value) ? colorEl.value : TAG_PALETTE[0];
+        fbDb.ref("pendientes/etiquetas").push({ nombre: nombre, color: color, creadoEn: Date.now() }).then(function () {
           document.getElementById("fTagName").value = "";
           toast("Etiqueta creada: " + nombre);
         }).catch(function () { toast("No se pudo crear la etiqueta. Revisa la conexión."); });
@@ -1745,6 +1896,40 @@
           renderEtiquetas();
           setTimeout(function () { if (tagDelArm[id]) { delete tagDelArm[id]; renderEtiquetas(); } }, 3000);
         }
+      });
+
+      /* Muestras de color del formulario de etiquetas: tocar una la
+         deja elegida en el selector de color. */
+      (function initTagSwatches() {
+        var wrap = document.getElementById("tagSwatches");
+        var colorEl = document.getElementById("fTagColor");
+        if (!wrap || !colorEl) return;
+        wrap.innerHTML = TAG_PALETTE.map(function (c) {
+          return '<button type="button" data-swatch="' + c + '" style="background:' + c + '" aria-label="Usar el color ' + c + '"></button>';
+        }).join("");
+        function syncSel() {
+          Array.prototype.forEach.call(wrap.querySelectorAll("button[data-swatch]"), function (b) {
+            b.classList.toggle("sel", b.getAttribute("data-swatch").toLowerCase() === colorEl.value.toLowerCase());
+          });
+        }
+        wrap.addEventListener("click", function (e) {
+          var b = e.target.closest("button[data-swatch]");
+          if (!b) return;
+          colorEl.value = b.getAttribute("data-swatch");
+          syncSel();
+        });
+        colorEl.addEventListener("input", syncSel);
+        syncSel();
+      })();
+      /* Cambiar el color de una etiqueta ya creada, desde su fila. */
+      document.getElementById("tagList").addEventListener("change", function (e) {
+        var inp = e.target.closest("input[data-tcolor]");
+        if (!inp || !isAdminUser() || !fbDb) return;
+        var id = inp.getAttribute("data-tcolor");
+        if (!isHexColor(inp.value)) return;
+        fbDb.ref("pendientes/etiquetas/" + id).update({ color: inp.value }).then(function () {
+          toast("Color de la etiqueta actualizado");
+        }).catch(function () { toast("No se pudo guardar el color. Revisa la conexión."); });
       });
 
       /* ---------- Canje de días por oficio (lo registran los admins) ----------
@@ -1883,9 +2068,13 @@
             '<div class="meta">Registrado por ' + esc(c.porNombre || "") + " · " + us.length + (us.length === 1 ? " usuario" : " usuarios") + "</div>" +
             lines +
             (c.nota ? '<div class="meta">Nota: ' + esc(c.nota) + "</div>" : "") +
-            adjuntoHTML(c) + "</div></div>";
+            adjuntoHTML(c) + "</div>" +
+            '<div class="acts"><button type="button" class="icon-btn del' + (canjeDelArm[e.id] ? " confirm" : "") + '" data-cdel="' + esc(e.id) + '">' + (canjeDelArm[e.id] ? "¿Borrar?" : "Borrar") + "</button></div></div>";
         }).join("");
       }
+      document.getElementById("canjeHistory").addEventListener("click", function (e) {
+        handleCanjeDelete(e.target.closest("button[data-cdel]"));
+      });
 
       /* ---------- Perfil de usuario ----------
          Cada usuario tiene su perfil: sus saldos, sus peticiones de
@@ -1945,25 +2134,30 @@
         document.getElementById("perfilReqList").innerHTML = reqs.map(function (e) {
           var v = e.v;
           var acts = "";
-          if (isAdminUser() && v.estado === "pendiente") {
-            acts = '<div class="acts"><button type="button" class="icon-btn done-btn" data-vact="approve" data-vid="' + esc(e.id) + '">Aprobar</button>' +
-              '<button type="button" class="icon-btn del" data-vact="reject" data-vid="' + esc(e.id) + '">Rechazar</button></div>';
+          if (isAdminUser()) {
+            var btns = "";
+            if (v.estado === "pendiente") {
+              btns += '<button type="button" class="icon-btn done-btn" data-vact="approve" data-vid="' + esc(e.id) + '">Aprobar</button>' +
+                '<button type="button" class="icon-btn del" data-vact="reject" data-vid="' + esc(e.id) + '">Rechazar</button>';
+            }
+            btns += '<button type="button" class="icon-btn del' + (vacDelArm[e.id] ? " confirm" : "") + '" data-vact="del" data-vid="' + esc(e.id) + '">' + (vacDelArm[e.id] ? "¿Borrar?" : "Borrar") + "</button>";
+            acts = '<div class="acts">' + btns + "</div>";
           }
           return '<div class="row"><div class="body"><div class="t">' + esc(cantLabel(reqDias(v), reqHoras(v))) + "</div>" +
             '<div class="meta">' + esc(fmtFecha(v.creadoEn)) + (v.nota ? " · " + esc(v.nota) : "") + "</div>" +
-            '<div class="chips">' + (v.etiqueta ? '<span class="chip tag">' + esc(v.etiqueta) + "</span>" : "") + estadoChip(v) + "</div></div>" + acts + "</div>";
+            '<div class="chips">' + tagChipHTML(v.etiqueta) + estadoChip(v) + "</div></div>" + acts + "</div>";
         }).join("");
         /* Movimientos: solicitudes y oficios en una sola línea de tiempo */
         var evs = [];
         reqs.forEach(function (e) {
-          evs.push({ ts: e.v.creadoEn || 0, t: "Pidió " + cantLabel(reqDias(e.v), reqHoras(e.v)), meta: "Solicitud de días", chips: (e.v.etiqueta ? '<span class="chip tag">' + esc(e.v.etiqueta) + "</span>" : "") + estadoChip(e.v), adj: "" });
+          evs.push({ ts: e.v.creadoEn || 0, t: "Pidió " + cantLabel(reqDias(e.v), reqHoras(e.v)), meta: "Solicitud de días", chips: tagChipHTML(e.v.etiqueta) + estadoChip(e.v), adj: "", delVac: e.id, delCanje: null });
         });
         Object.keys(canjesCache).forEach(function (k) {
           var c = canjesCache[k];
           if (!c || !Array.isArray(c.usuarios)) return;
           c.usuarios.forEach(function (u) {
             if (u && u.uid === uid) {
-              evs.push({ ts: c.creadoEn || 0, t: "Usó " + cantLabel(Number(u.dias) || 0, Number(u.horas) || 0), meta: "Oficio registrado por " + (c.porNombre || "un administrador") + (c.nota ? " · Nota: " + c.nota : ""), chips: '<span class="chip user">Días usados</span>', adj: adjuntoHTML(c) });
+              evs.push({ ts: c.creadoEn || 0, t: "Usó " + cantLabel(Number(u.dias) || 0, Number(u.horas) || 0), meta: "Oficio registrado por " + (c.porNombre || "un administrador") + (c.nota ? " · Nota: " + c.nota : ""), chips: '<span class="chip user">Días usados</span>', adj: adjuntoHTML(c), delVac: null, delCanje: k });
             }
           });
         });
@@ -1971,19 +2165,28 @@
         document.getElementById("perfilMovCount").textContent = evs.length ? evs.length + (evs.length === 1 ? " movimiento" : " movimientos") : "";
         document.getElementById("perfilMovEmpty").hidden = evs.length > 0;
         document.getElementById("perfilMovList").innerHTML = evs.map(function (ev) {
+          /* El admin puede borrar el registro desde el propio
+             movimiento: si es una solicitud se borra esa solicitud;
+             si es un oficio se borra el oficio completo (sale del
+             perfil de todos sus usuarios y les regresa los días). */
+          var acts = "";
+          if (isAdminUser() && ev.delVac) {
+            acts = '<div class="acts"><button type="button" class="icon-btn del' + (vacDelArm[ev.delVac] ? " confirm" : "") + '" data-vact="del" data-vid="' + esc(ev.delVac) + '">' + (vacDelArm[ev.delVac] ? "¿Borrar?" : "Borrar") + "</button></div>";
+          } else if (isAdminUser() && ev.delCanje) {
+            acts = '<div class="acts"><button type="button" class="icon-btn del' + (canjeDelArm[ev.delCanje] ? " confirm" : "") + '" data-cdel="' + esc(ev.delCanje) + '" title="Borra el oficio completo, para todos sus usuarios">' + (canjeDelArm[ev.delCanje] ? "¿Borrar oficio?" : "Borrar") + "</button></div>";
+          }
           return '<div class="row"><div class="body"><div class="t">' + esc(ev.t) + "</div>" +
             '<div class="meta">' + esc(fmtFecha(ev.ts)) + " · " + esc(ev.meta) + "</div>" +
-            '<div class="chips">' + ev.chips + "</div>" + ev.adj + "</div></div>";
+            '<div class="chips">' + ev.chips + "</div>" + ev.adj + "</div>" + acts + "</div>";
         }).join("");
       }
-      /* Aprobar o rechazar solicitudes desde el perfil (solo admins) */
+      /* Aprobar, rechazar o borrar solicitudes y borrar oficios
+         desde el perfil (solo admins): mismas acciones compartidas
+         que en la pestaña Usuarios. */
       document.getElementById("perfilMain").addEventListener("click", function (e) {
-        var btn = e.target.closest("button[data-vact]");
-        if (!btn || !isAdminUser() || !fbDb) return;
-        var aprobado = btn.getAttribute("data-vact") === "approve";
-        fbDb.ref("pendientes/vacaciones/" + btn.getAttribute("data-vid")).update({
-          estado: aprobado ? "aprobado" : "rechazado", revisadoEn: Date.now(), revisadoPor: currentUser.email || ""
-        }).then(function () { toast(aprobado ? "Solicitud de días aprobada" : "Solicitud de días rechazada"); });
+        var cbtn = e.target.closest("button[data-cdel]");
+        if (cbtn) { handleCanjeDelete(cbtn); return; }
+        handleVacAction(e.target.closest("button[data-vact]"));
       });
 
       /* ---------- Iniciar sesión y crear cuenta ---------- */
