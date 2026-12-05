@@ -2425,6 +2425,20 @@
         a.click();
         document.body.removeChild(a);
       }
+      /* ---------- Aviso inmediato al script de correos ----------
+         Además del revisor de cada 5 minutos, al agregar un pendiente
+         nuevo el tablero avisa a la dirección web del script de Apps
+         Script (j32103) para que revise al instante y mande el correo
+         con la tarjeta. Es una llamada «sin esperar»: en modo no-cors
+         no se puede leer la respuesta, y si falla (sin red, etc.) no
+         pasa nada — el pendiente ya quedó guardado, el borrador de
+         correo se abre igual y el revisor de 5 minutos es el respaldo. */
+      var AVISO_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQeWS7dYQLuoGlC95XMcpTXkSnu8N7X-PW2vicROtJMxYtoPlZ9srOac_M3TKR79rb/exec";
+      function pingAvisoScript() {
+        try {
+          fetch(AVISO_SCRIPT_URL, { mode: "no-cors" }).catch(function () {});
+        } catch (err) { /* el aviso es opcional: nunca debe romper el guardado */ }
+      }
       document.getElementById("taskForm").addEventListener("submit", function (e) {
         e.preventDefault();
         var title = document.getElementById("fTitle").value.trim();
@@ -2450,7 +2464,7 @@
         }
         markDirty();
         render();
-        if (added) openMailDraft(added);
+        if (added) { openMailDraft(added); pingAvisoScript(); }
       });
 
       /* ---------- Acciones de la lista ---------- */
