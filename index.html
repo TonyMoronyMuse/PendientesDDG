@@ -590,16 +590,11 @@
           <div class="stat today"><div class="num" id="stToday">0</div><div class="lbl">Fecha hoy</div></div>
           <div class="stat"><div class="num" id="stDone">0</div><div class="lbl">Completados</div></div>
         </div>
-        <div class="syncbar" id="syncBar">
-          <span class="sync-dot" aria-hidden="true"></span>
-          <span class="sync-text" id="syncText"><strong>En vivo con Firebase:</strong> conectando…</span>
-          <button class="btn small" type="button" id="btnSyncNow">Actualizar ahora</button>
-        </div>
         <div class="month-nav" id="monthNav" aria-label="Filtrar por mes" hidden></div>
         <div id="board"></div>
         <div class="empty" id="expoLoading">
           <strong>Cargando pendientes…</strong>
-          Conectando con Firebase para traer el tablero en vivo.
+          Traendo el tablero actualizado.
         </div>
         <div class="empty" id="expoEmpty" hidden>
           <strong>Sin pendientes activos</strong>
@@ -2982,7 +2977,8 @@
           }
         }, 25000);
       }
-      document.getElementById("btnSyncNow").addEventListener("click", function () {
+      var btnSyncNow = document.getElementById("btnSyncNow");
+      if (btnSyncNow) btnSyncNow.addEventListener("click", function () {
         if (fbReady && fbDb) {
           fbDb.ref("pendientes/actual").once("value").then(function (s) {
             onBoardSnapshot(s);
