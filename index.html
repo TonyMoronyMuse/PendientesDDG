@@ -677,6 +677,7 @@
                   <button class="btn primary" type="submit" id="submitBtn">Agregar al tablero</button>
                   <button class="btn ghost" type="button" id="cancelEdit" hidden>Cancelar</button>
                 </div>
+                <p class="dt-hint">Al agregar, también se abre tu correo con el aviso ya escrito para los usuarios del tablero: solo falta dar «Enviar».</p>
               </form>
 
                             <div class="panel" style="margin-top:18px">
@@ -2383,6 +2384,47 @@
         document.getElementById("cancelEdit").hidden = true;
       }
       document.getElementById("cancelEdit").addEventListener("click", cancelEditMode);
+      /* ---------- Aviso por correo al agregar un pendiente ----------
+         Al dar «Agregar al tablero» también se abre la app de correo
+         del administrador con un borrador ya escrito: va dirigido a los
+         correos registrados de los usuarios aprobados del tablero
+         (menos el del propio administrador) y solo falta dar «Enviar».
+         Es un enlace mailto: no se manda nada solo, el administrador
+         revisa el borrador y decide si lo envía. */
+      function notifyEmails() {
+        var out = [];
+        var mine = currentUser && currentUser.email ? String(currentUser.email).toLowerCase() : "";
+        Object.keys(usersCache || {}).forEach(function (uid) {
+          var p = usersCache[uid];
+          if (!p || p.estado !== "aprobado") return;
+          var em = String(p.correo || "").trim();
+          if (!em || em.indexOf("@") < 0) return;
+          if (em.toLowerCase() === mine) return;
+          if (out.indexOf(em) < 0) out.push(em);
+        });
+        return out;
+      }
+      function openMailDraft(t) {
+        var quien = (myProfile && myProfile.nombre) || (currentUser && currentUser.email) || "Un administrador";
+        var lines = [
+          quien + " agregó un nuevo pendiente al tablero de Pendientes DDG:",
+          "",
+          "Pendiente: " + t.title
+        ];
+        if (t.note) lines.push("Detalle: " + t.note);
+        lines.push("Urgencia: " + (URG_LABEL[t.urgency] || t.urgency));
+        if (t.installDate || t.installTime) lines.push("Instalación: " + fmtDateTime(t.installDate, t.installTime));
+        if (t.eventDate || t.eventTime) lines.push("Evento: " + fmtDateTime(t.eventDate, t.eventTime));
+        var href = "mailto:" + notifyEmails().join(",") +
+          "?subject=" + encodeURIComponent("Nuevo pendiente en el tablero DDG: " + t.title) +
+          "&body=" + encodeURIComponent(lines.join("\n"));
+        var a = document.createElement("a");
+        a.href = href;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
       document.getElementById("taskForm").addEventListener("submit", function (e) {
         e.preventDefault();
         var title = document.getElementById("fTitle").value.trim();
@@ -2392,13 +2434,15 @@
         var installTime = cleanTime(document.getElementById("fInstallTime").value) || null;
         var eventDate = cleanDate(document.getElementById("fEventDate").value) || null;
         var eventTime = cleanTime(document.getElementById("fEventTime").value) || null;
+        var added = null;
         if (editingId) {
           var t = tasks.find(function (x) { return x.id === editingId; });
           if (t) { t.title = title; t.note = note; t.urgency = formUrgency; t.installDate = installDate; t.installTime = installTime; t.eventDate = eventDate; t.eventTime = eventTime; t.example = false; }
           toast("Pendiente actualizado");
           cancelEditMode();
         } else {
-          tasks.push(mk(title, note, formUrgency, false, false, installDate, installTime, eventDate, eventTime));
+          added = mk(title, note, formUrgency, false, false, installDate, installTime, eventDate, eventTime);
+          tasks.push(added);
           toast("Pendiente agregado al tablero");
           document.getElementById("taskForm").reset();
           setFormUrgency("media");
@@ -2406,6 +2450,7 @@
         }
         markDirty();
         render();
+        if (added) openMailDraft(added);
       });
 
       /* ---------- Acciones de la lista ---------- */
