@@ -675,18 +675,6 @@
                 <p class="dt-hint">Al agregar, también se abre tu correo con el aviso ya escrito para los usuarios del tablero: solo falta dar «Enviar».</p>
               </form>
 
-                            <div class="panel" style="margin-top:18px">
-                <h2>Conexión en vivo y respaldos</h2>
-                <p class="scope-note">El tablero vive en <strong>Firebase Realtime Database</strong> (el mismo proyecto del chat ColabMuse): cada cambio se <strong>guarda solo, al instante</strong>, y aparece en todos los dispositivos sin recargar la página — ya no hace falta token de GitHub ni subir archivos. Además, la página guarda <strong>un respaldo automático por día</strong> con el estado del tablero; desde aquí puedes descargar el respaldo de un día o restaurar el tablero a como estaba ese día.</p>
-                <p class="gh-status" id="fbStatus" role="status">Conectando con Firebase…</p>
-                <div class="list-head" style="margin-top:16px"><h2 style="font-size:1rem">Respaldos diarios</h2><span id="backupCount"></span></div>
-                <div class="backup-list" id="backupList"></div>
-                <div class="empty" id="backupEmpty" style="padding:22px 16px">
-                  <strong>Aún no hay respaldos</strong>
-                  El primero se guarda solo en cuanto la página conecta con Firebase.
-                </div>
-              </div>
-
               <div class="panel" style="margin-top:18px">
                 <h2>Tablero y dispositivos</h2>
                 <div class="tools">
@@ -708,6 +696,19 @@
             </div>
           </div>
 
+          <!-- Respaldos hasta abajo de todo: primero el formulario y
+               los pendientes, y ya al final esta sección. -->
+          <div class="panel" style="margin-top:18px">
+            <h2>Conexión en vivo y respaldos</h2>
+            <p class="scope-note">El tablero vive en <strong>Firebase Realtime Database</strong> (el mismo proyecto del chat ColabMuse): cada cambio se <strong>guarda solo, al instante</strong>, y aparece en todos los dispositivos sin recargar la página — ya no hace falta token de GitHub ni subir archivos. Además, la página guarda <strong>un respaldo automático por día</strong> con el estado del tablero y conserva <strong>solo los 5 respaldos más recientes</strong>: cuando se guarda uno nuevo, el más viejo se borra solo para que no se amontonen. Desde aquí puedes descargar el respaldo de un día o restaurar el tablero a como estaba ese día.</p>
+            <p class="gh-status" id="fbStatus" role="status">Conectando con Firebase…</p>
+            <div class="list-head" style="margin-top:16px"><h2 style="font-size:1rem">Respaldos diarios</h2><span id="backupCount"></span></div>
+            <div class="backup-list" id="backupList"></div>
+            <div class="empty" id="backupEmpty" style="padding:22px 16px">
+              <strong>Aún no hay respaldos</strong>
+              El primero se guarda solo en cuanto la página conecta con Firebase.
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1507,9 +1508,13 @@
          descarga con el nombre original del archivo. */
       function adjuntoHTML(c) {
         if (!c || !c.archivoDatos) return "";
+        /* Solo se pinta si es una data URL base64 como las que guarda
+           el formulario; cualquier otro valor guardado se ignora y el
+           atributo va escapado, para que no rompa el HTML. */
+        if (!/^data:([a-z0-9.+-]+\/[a-z0-9.+-]+)?(;base64)?,[a-z0-9+/=]+$/i.test(c.archivoDatos)) return "";
         var isImg = c.archivoTipo && c.archivoTipo.indexOf("image/") === 0;
-        return (isImg ? '<img class="att-img" src="' + c.archivoDatos + '" alt="Foto adjunta del oficio" loading="lazy">' : "") +
-          '<div class="meta"><a class="att-link" href="' + c.archivoDatos + '" download="' + esc(c.archivoNombre || "adjunto") + '">Descargar adjunto' + (c.archivoNombre ? ": " + esc(c.archivoNombre) : "") + "</a></div>";
+        return (isImg ? '<img class="att-img" src="' + esc(c.archivoDatos) + '" alt="Foto adjunta del oficio" loading="lazy">' : "") +
+          '<div class="meta"><a class="att-link" href="' + esc(c.archivoDatos) + '" download="' + esc(c.archivoNombre || "adjunto") + '">Descargar adjunto' + (c.archivoNombre ? ": " + esc(c.archivoNombre) : "") + "</a></div>";
       }
       function adminCount() {
         return Object.keys(usersCache).filter(function (uid) {
@@ -2544,6 +2549,7 @@
       var seedDone = false;
       var backupsCache = {};
       var backupBusy = false;
+      var MAX_BACKUPS = 5; /* solo se conservan los 5 respaldos más recientes */
 
       function serializeTasks(list) {
         return list.map(function (t) {
@@ -2617,8 +2623,22 @@
          tablero. Se crea al conectar si el día aún no tiene el suyo, y
          se refresca cuando el tablero cambia, así el respaldo de hoy
          siempre trae lo último del día y los anteriores quedan
-         intactos como historial. */
+         intactos como historial. Solo se conservan los 5 días más
+         recientes: los respaldos más viejos se borran solos. */
       function todayKey() { return toISODate(new Date()); }
+      /* Borra de Firebase los respaldos que sobren: deja los 5 días
+         más recientes (el de hoy nunca se borra). Se llama al recibir
+         la lista de respaldos y al guardar el de hoy, así la limpieza
+         también alcanza a los que ya se habían amontonado. */
+      function pruneOldBackups() {
+        if (!fbDb || !fbReady) return;
+        var keys = Object.keys(backupsCache).sort().reverse();
+        if (keys.length <= MAX_BACKUPS) return;
+        keys.slice(MAX_BACKUPS).forEach(function (k) {
+          if (k === todayKey()) return;
+          fbDb.ref("pendientes/respaldos/" + k).remove().catch(function () {});
+        });
+      }
       function ensureDailyBackup(force) {
         if (!fbDb || !fbReady || backupBusy) return;
         var key = todayKey();
@@ -2632,6 +2652,7 @@
             backupsCache[key] = { items: existing.items, guardadoEn: existing.guardadoEn || null, json: mine };
             backupBusy = false;
             renderBackups();
+            pruneOldBackups();
             updateSaveBar();
             return;
           }
@@ -2641,6 +2662,7 @@
             backupsCache[key] = { items: items, guardadoEn: now, json: mine };
             backupBusy = false;
             renderBackups();
+            pruneOldBackups();
             updateSaveBar();
           }).catch(function () { backupBusy = false; });
         }).catch(function () { backupBusy = false; });
@@ -2743,6 +2765,7 @@
         });
         backupsCache = next;
         renderBackups();
+        pruneOldBackups();
         updateSaveBar();
       }
       /* Siembra única: si la base nunca tuvo el tablero (sin marca en
