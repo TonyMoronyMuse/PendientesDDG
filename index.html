@@ -448,13 +448,22 @@
       .auth-err { font-size: .9rem; font-weight: 700; margin: 10px 0 0; min-height: 1.3em; color: var(--alta); }
       .gate-actions { margin-top: 16px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
       .vac-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
-      .row .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+      .row .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; max-width: 100%; }
+      .row .chips .chip, .cat-breakdown .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+      .cat-breakdown { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; max-width: 100%; }
+      .vac-cat-label { display: block; margin-top: 10px; font-size: .82rem; font-weight: 700; color: var(--ink-2); }
+      .vac-cat-select {
+        display: block; width: min(320px, 100%); max-width: 100%; margin-top: 4px;
+        border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg-panel);
+        padding: 10px 12px; min-height: 44px;
+      }
       .neg { color: var(--alta); }
       .auth-grid.single { grid-template-columns: 1fr; }
 
       /* ---------- Canje de días por oficio ---------- */
       .canje-user.sel { border-color: var(--brand); background: var(--media-bg); }
       .canje-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+      .canje-inputs.single { grid-template-columns: 1fr; }
       .canje-inputs label { display: block; font-size: .82rem; font-weight: 700; color: var(--ink-2); margin-bottom: 4px; }
       .canje-inputs input {
         width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
@@ -721,7 +730,12 @@
         <div id="usuariosMain" hidden>
           <form class="panel" id="canjeForm" autocomplete="off" style="margin-bottom:18px">
             <h2>Usar días (oficio)</h2>
-            <p class="scope-note">Cuando alguien va a tomar sus días, regístralo aquí como <strong>oficio</strong>: pueden ser <strong>varios usuarios al mismo tiempo</strong>. <strong>Selecciona a cada usuario</strong> y escribe <strong>cuántos días usará</strong> cada uno (y horas, si son de la etiqueta «Día por día»); puedes adjuntar la <strong>foto o el documento</strong> del oficio y una nota extra opcional. Al dar «Usar días», el registro queda guardado en el <strong>perfil de cada usuario</strong> y se descuenta de su saldo.</p>
+            <p class="scope-note">Cuando alguien va a tomar sus días, regístralo aquí como <strong>oficio</strong>: primero elige la <strong>categoría</strong> de la que se van a canjear los días (la misma lista de etiquetas) y luego pueden ser <strong>varios usuarios al mismo tiempo</strong>. <strong>Selecciona a cada usuario</strong> y escribe <strong>cuántos días usará</strong> cada uno (u horas, si la categoría es «Día por día»); el descuento se aplica al <strong>saldo de esa categoría</strong>. Puedes adjuntar la <strong>foto o el documento</strong> del oficio y una nota extra opcional. Al dar «Usar días», el registro queda guardado en el <strong>perfil de cada usuario</strong>.</p>
+            <div class="field">
+              <label for="fCanjeCategoria">Categoría de los días a canjear</label>
+              <select id="fCanjeCategoria"></select>
+              <p class="dt-hint" id="canjeCatHint">Elige la categoría de la que se descontarán los días de este oficio.</p>
+            </div>
             <div class="admin-list" id="canjeUsers"></div>
             <div class="empty" id="canjeUsersEmpty" style="padding:22px 16px">
               <strong>Sin usuarios aprobados</strong>
@@ -759,8 +773,8 @@
                 </div>
               </div>
               <form class="panel" id="tagForm" autocomplete="off" style="margin-top:18px">
-                <h2>Etiquetas de días</h2>
-                <p class="scope-note">Cuando un usuario pide días desde su perfil, debe elegir una <strong>etiqueta</strong> de esta lista. Solo los administradores crean o borran etiquetas. Si una etiqueta se llama <strong>«Día por día»</strong>, las solicitudes con esa etiqueta se piden en <strong>horas</strong> en lugar de días, y <strong>cada 8 horas se convierten en 1 día</strong> en todos los saldos: nunca se ven horas acumuladas.</p>
+                <h2>Etiquetas / categorías de días</h2>
+                <p class="scope-note">Esta lista es la de <strong>categorías</strong> de días: cada vez que se registran días se les asigna una categoría de aquí para identificar a qué corresponden, y al canjearlos por oficio también se elige la categoría de la que se descuentan. Solo los administradores crean o borran categorías. Si una se llama <strong>«Día por día»</strong>, sus cantidades se manejan en <strong>horas</strong> en lugar de días, y <strong>cada 8 horas se convierten en 1 día</strong> en todos los saldos: nunca se ven horas acumuladas.</p>
                 <div class="field">
                   <label for="fTagName">Nueva etiqueta</label>
                   <input type="text" id="fTagName" maxlength="40" placeholder="Ej. Vacaciones, Permiso, Día económico" />
@@ -778,8 +792,8 @@
                 </div>
                 <div class="admin-list" id="tagList" style="margin-top:14px"></div>
                 <div class="empty" id="tagEmpty" style="padding:22px 16px">
-                  <strong>Sin etiquetas todavía</strong>
-                  Crea la primera etiqueta para que los usuarios puedan pedir sus días.
+                  <strong>Sin categorías todavía</strong>
+                  Crea la primera categoría para identificar los días que se registren y se canjeen. Mientras la lista esté vacía, los registros quedan como «Sin categoría».
                 </div>
               </form>
             </div>
@@ -817,7 +831,7 @@
           <p class="scope-note" id="ovHorasNote" hidden></p>
           <div class="panel" style="margin-bottom:18px">
             <h2>Tu perfil de días</h2>
-            <p style="margin:0 0 12px;color:var(--ink-2)">Esta pestaña es la <strong>vista general</strong>: todos los usuarios y sus días otorgados, usados y disponibles. Para <strong>pedir días</strong> y ver <strong>todos tus movimientos</strong> (tus peticiones y los días que ya tomaste), entra a tu perfil.</p>
+            <p style="margin:0 0 12px;color:var(--ink-2)">Esta pestaña es la <strong>vista general</strong>: todos los usuarios y sus días otorgados, usados y disponibles, con el <strong>desglose por categoría</strong>. Para <strong>pedir días</strong> y ver <strong>todos tus movimientos</strong> (tus peticiones y los días que ya tomaste), entra a tu perfil.</p>
             <button type="button" class="btn primary" data-profile="me" style="flex:0 1 auto">Ir a mi perfil</button>
           </div>
           <div class="list-head"><h2>Usuarios y días otorgados</h2><span id="ovCount"></span></div>
@@ -847,9 +861,9 @@
                   <input type="number" id="fVacDias" min="1" max="365" step="1" required placeholder="Ej. 12" />
                 </div>
                 <div class="field">
-                  <label for="fVacEtiqueta">Etiqueta</label>
+                  <label for="fVacEtiqueta">Categoría de los días</label>
                   <select id="fVacEtiqueta"></select>
-                  <p class="dt-hint" id="vacTagHint">Elige la etiqueta de tu solicitud; la lista la crean los administradores.</p>
+                  <p class="dt-hint" id="vacTagHint">Elige la categoría a la que corresponden estos días; la lista la crean los administradores.</p>
                 </div>
                 <div class="field">
                   <label for="fVacNota">Nota <span style="color:var(--ink-3);font-weight:600">(opcional)</span></label>
@@ -1361,16 +1375,18 @@
            pendientes/usuarios/<uid>  → { nombre, correo, rol, estado, creadoEn }
                                         rol: «usuario» | «admin»
                                         estado: «pendiente» | «aprobado» | «rechazado»
-           pendientes/vacaciones/<id> → { uid, nombre, correo, dias, horas, unidad, nota, etiqueta, estado, creadoEn }
-                                        (con la etiqueta «Día por día» la cantidad va en horas: unidad «horas»)
-           pendientes/canjes/<id>     → { creadoEn, porUid, porNombre, nota, archivoNombre, archivoTipo,
-                                        archivoDatos, usuarios: [{ uid, nombre, correo, dias, horas }] }
+           pendientes/vacaciones/<id> → { uid, nombre, correo, dias, horas, unidad, nota, etiqueta, categoria, estado, creadoEn }
+                                        (con la categoría «Día por día» la cantidad va en horas: unidad «horas»;
+                                        etiqueta y categoria guardan el mismo nombre para compatibilidad)
+           pendientes/canjes/<id>     → { creadoEn, porUid, porNombre, nota, categoria, etiqueta, archivoNombre, archivoTipo,
+                                        archivoDatos, usuarios: [{ uid, nombre, correo, dias, horas, categoria, etiqueta }] }
                                         — los oficios con los que un administrador registra los días
                                         que uno o varios usuarios van a tomar; el registro queda
-                                        en el perfil de cada usuario y descuenta de su saldo.
-           pendientes/etiquetas/<id>  → { nombre, color, creadoEn } — la lista de etiquetas la crean
-                                        los administradores; al pedir días, el usuario elige una
-                                        y su nombre queda guardado en el campo «etiqueta».
+                                        en el perfil de cada usuario y descuenta del saldo de su categoría.
+           pendientes/etiquetas/<id>  → { nombre, color, creadoEn } — la lista de etiquetas/categorías la crean
+                                        los administradores; al registrar días se elige una categoría de
+                                        esta lista y al canjear también. Los registros viejos sin categoría
+                                        se tratan como «Sin categoría».
          Alguien se registra con correo y contraseña y su cuenta queda
          «pendiente»: sin aprobación no puede usar Vacaciones ni el
          panel. La PRIMERA cuenta creada en el tablero queda aprobada
@@ -1419,24 +1435,157 @@
         if (horas) parts.push(fmtHorasDias(horas));
         return parts.length ? parts.join(" · ") : "0 días";
       }
+      /* ---------- Categorías de días ----------
+         La categoría de un registro es una etiqueta de la lista que
+         crean los admins (pendientes/etiquetas); no hay una lista
+         paralela. En los registros nuevos se guarda en «categoria» y
+         también en «etiqueta» por compatibilidad con lo ya existente.
+         Los registros viejos sin ninguno de los dos campos cuentan
+         como «Sin categoría», para que los totales sigan cuadrando. */
+      var SIN_CATEGORIA = "Sin categoría";
+      function cleanCategoryName(v) {
+        var s = String(v == null ? "" : v).trim().replace(/\s+/g, " ");
+        return s || SIN_CATEGORIA;
+      }
+      function recordCategory(rec, parent) {
+        return cleanCategoryName(
+          (rec && (rec.categoria || rec.etiqueta)) ||
+          (parent && (parent.categoria || parent.etiqueta))
+        );
+      }
+      function categoryKey(nombre) {
+        var n = normTagName(cleanCategoryName(nombre));
+        return n === "sin categoria" ? "__sin_categoria__" : n;
+      }
+      function canonicalCategoryName(nombre) {
+        var limpio = cleanCategoryName(nombre);
+        if (categoryKey(limpio) === "__sin_categoria__") return SIN_CATEGORIA;
+        var list = typeof etiquetaList === "function" ? etiquetaList() : [];
+        for (var i = 0; i < list.length; i++) {
+          if (categoryKey(list[i].nombre) === categoryKey(limpio)) return list[i].nombre;
+        }
+        return limpio;
+      }
+      function newCategoryBalance(nombre) {
+        return { nombre: canonicalCategoryName(nombre), diasConf: 0, diasUsed: 0, horasConf: 0, horasUsed: 0, diasSaldo: 0, horasSaldo: 0 };
+      }
+      function ensureCategoryBalance(b, nombre) {
+        var key = categoryKey(nombre);
+        if (!b.categorias[key]) b.categorias[key] = newCategoryBalance(nombre);
+        return b.categorias[key];
+      }
+      function categoryBalance(b, nombre) {
+        return (b && b.categorias && b.categorias[categoryKey(nombre)]) || newCategoryBalance(nombre);
+      }
+      function categoryBalancesList(b) {
+        return Object.keys((b && b.categorias) || {}).map(function (k) { return b.categorias[k]; })
+          .filter(function (c) { return c.diasConf || c.diasUsed || c.horasConf || c.horasUsed; })
+          .sort(function (a, b2) {
+            var as = categoryKey(a.nombre) === "__sin_categoria__" ? 1 : 0;
+            var bs = categoryKey(b2.nombre) === "__sin_categoria__" ? 1 : 0;
+            if (as !== bs) return as - bs;
+            return a.nombre.localeCompare(b2.nombre, "es");
+          });
+      }
+      function fmtCategoryCant(dias, horas) {
+        dias = Number(dias) || 0;
+        horas = Number(horas) || 0;
+        if (dias && horas) return cantLabel(dias, horas);
+        if (horas) return fmtHorasDias(horas);
+        return fmtCant(dias, "dias");
+      }
+      function categoryBalanceChipsHTML(b) {
+        return categoryBalancesList(b).map(function (c) {
+          return tagChipHTML(c.nombre) +
+            '<span class="chip user">otorgado: ' + esc(fmtCategoryCant(c.diasConf, c.horasConf)) +
+            " · usado: " + esc(fmtCategoryCant(c.diasUsed, c.horasUsed)) +
+            " · saldo: " + esc(fmtCategoryCant(c.diasSaldo, c.horasSaldo)) + "</span>";
+        }).join("");
+      }
+      /* Opciones de un selector de categoría. Si todavía no hay
+         etiquetas, la única opción es «Sin categoría» para no
+         bloquear el registro. Si el registro ya traía una categoría
+         que luego se borró de la lista, se conserva como opción
+         elegida para no perder a qué correspondían esos días. */
+      function categoryOptionsHTML(current) {
+        var list = etiquetaList();
+        if (!list.length) return '<option value="' + SIN_CATEGORIA + '" selected>' + SIN_CATEGORIA + "</option>";
+        var cur = cleanCategoryName(current);
+        var curKey = categoryKey(cur);
+        var has = list.some(function (t) { return categoryKey(t.nombre) === curKey; });
+        var html = "";
+        if (!current || curKey === "__sin_categoria__") {
+          html += '<option value="">Elige una categoría…</option>';
+        } else if (!has) {
+          html += '<option value="' + esc(cur) + '" selected>' + esc(cur) + " (ya no está en la lista)</option>";
+        }
+        html += list.map(function (t) {
+          return '<option value="' + esc(t.nombre) + '"' + (categoryKey(t.nombre) === curKey ? " selected" : "") + ">" + esc(t.nombre) + "</option>";
+        }).join("");
+        return html;
+      }
+      /* Selector que ve el admin al revisar una solicitud pendiente:
+         al aprobar, la categoría elegida queda guardada en el
+         registro y esos días cuentan contra el saldo de esa
+         categoría. */
+      function vacCategorySelectHTML(v, vid) {
+        if (!v || v.estado !== "pendiente") return "";
+        return '<label class="vac-cat-label">Categoría al aprobar' +
+          '<select class="vac-cat-select" data-vcat="1" data-vcat-vid="' + esc(vid || "") + '" aria-label="Categoría de los días al aprobar">' +
+          categoryOptionsHTML(recordCategory(v)) + "</select></label>";
+      }
+      /* Si la lista se redibuja por un cambio en vivo, la categoría
+         que el admin ya estaba eligiendo no se pierde. */
+      function captureVacCategorySelections(wrap) {
+        var prev = {};
+        if (!wrap) return prev;
+        Array.prototype.forEach.call(wrap.querySelectorAll("select[data-vcat]"), function (sel) {
+          prev[sel.getAttribute("data-vcat-vid")] = sel.value;
+        });
+        return prev;
+      }
+      function restoreVacCategorySelections(wrap, prev) {
+        if (!wrap || !prev) return;
+        Array.prototype.forEach.call(wrap.querySelectorAll("select[data-vcat]"), function (sel) {
+          var value = prev[sel.getAttribute("data-vcat-vid")];
+          if (value == null) return;
+          var exists = Array.prototype.some.call(sel.options, function (opt) { return opt.value === value; });
+          if (exists) sel.value = value;
+        });
+      }
       /* Saldo completo de un usuario: lo otorgado sale de sus
          solicitudes aprobadas y lo usado de los oficios (canjes) en
-         los que aparece; días y horas se llevan por separado. */
+         los que aparece. Además del total general, cada categoría
+         lleva su propio otorgado/usado/saldo; días y horas se siguen
+         llevando por separado dentro de cada categoría. */
       function userBalances(uid) {
-        var b = { diasConf: 0, diasUsed: 0, horasConf: 0, horasUsed: 0 };
+        var b = { diasConf: 0, diasUsed: 0, horasConf: 0, horasUsed: 0, categorias: {} };
         Object.keys(vacCache).forEach(function (k) {
           var v = vacCache[k];
-          if (v && v.uid === uid && v.estado === "aprobado") { b.diasConf += reqDias(v); b.horasConf += reqHoras(v); }
+          if (v && v.uid === uid && v.estado === "aprobado") {
+            var cat = ensureCategoryBalance(b, recordCategory(v));
+            b.diasConf += reqDias(v); b.horasConf += reqHoras(v);
+            cat.diasConf += reqDias(v); cat.horasConf += reqHoras(v);
+          }
         });
         Object.keys(canjesCache).forEach(function (k) {
           var c = canjesCache[k];
           if (!c || !Array.isArray(c.usuarios)) return;
           c.usuarios.forEach(function (u) {
-            if (u && u.uid === uid) { b.diasUsed += Number(u.dias) || 0; b.horasUsed += Number(u.horas) || 0; }
+            if (u && u.uid === uid) {
+              var cat = ensureCategoryBalance(b, recordCategory(u, c));
+              b.diasUsed += Number(u.dias) || 0; b.horasUsed += Number(u.horas) || 0;
+              cat.diasUsed += Number(u.dias) || 0; cat.horasUsed += Number(u.horas) || 0;
+            }
           });
         });
         b.diasSaldo = b.diasConf - b.diasUsed;
         b.horasSaldo = b.horasConf - b.horasUsed;
+        Object.keys(b.categorias).forEach(function (key) {
+          var cat = b.categorias[key];
+          cat.diasSaldo = cat.diasConf - cat.diasUsed;
+          cat.horasSaldo = cat.horasConf - cat.horasUsed;
+        });
         return b;
       }
       /* La etiqueta especial «Día por día» (sin importar mayúsculas,
@@ -1627,12 +1776,13 @@
           var chips = '<span class="chip ok">' + b.diasConf + (b.diasConf === 1 ? " día otorgado" : " días otorgados") + "</span>" +
             '<span class="chip user">' + b.diasUsed + " usados</span>" +
             '<span class="chip ' + (b.diasSaldo < 0 ? "rej" : "pend") + '">Saldo: ' + b.diasSaldo + (b.diasSaldo === 1 || b.diasSaldo === -1 ? " día" : " días") + "</span>";
+          /* Desglose por categoría, con su chip de color, además del
+             total general de arriba. Las horas de «Día por día» se
+             muestran convertidas dentro de su categoría. */
+          chips += categoryBalanceChipsHTML(b);
           if (b.horasConf || b.horasUsed) {
-            /* Las horas de «Día por día» se muestran convertidas:
-               cada 8 h son 1 día, sin acumular horas sueltas. */
             var saldoTotal = b.diasSaldo + horasComoDias(b.horasSaldo);
-            chips += tagChipHTML("Día por día") + '<span class="chip user">Día por día — otorgado: ' + fmtHorasDias(b.horasConf) + " · usado: " + fmtHorasDias(b.horasUsed) + " · saldo: " + fmtHorasDias(b.horasSaldo) + "</span>" +
-              '<span class="chip ' + (saldoTotal < 0 ? "rej" : "pend") + '">Saldo total con día por día: ' + fmtNum(saldoTotal) + (saldoTotal === 1 || saldoTotal === -1 ? " día" : " días") + "</span>";
+            chips += '<span class="chip ' + (saldoTotal < 0 ? "rej" : "pend") + '">Saldo total con día por día: ' + fmtNum(saldoTotal) + (saldoTotal === 1 || saldoTotal === -1 ? " día" : " días") + "</span>";
           }
           var acts = (isMe || isAdminUser())
             ? '<div class="acts"><button type="button" class="icon-btn" data-profile="' + esc(e.uid) + '">' + (isMe ? "Mi perfil" : "Ver perfil") + "</button></div>"
@@ -1661,7 +1811,11 @@
         if (!currentUser || !isApprovedUser()) { toast("Tu cuenta aún no está aprobada"); return; }
         if (!fbDb || !fbReady) { toast("Aún no hay conexión con Firebase"); return; }
         var etiqueta = document.getElementById("fVacEtiqueta").value;
-        if (!etiqueta) { toast("Elige una etiqueta para tu solicitud"); return; }
+        /* La categoría es obligatoria cuando ya existen etiquetas;
+           si la lista está vacía, el registro queda como
+           «Sin categoría» para no bloquear el flujo. */
+        if (etiquetaList().length && !etiqueta) { toast("Elige una categoría para tus días"); return; }
+        if (!etiqueta) etiqueta = SIN_CATEGORIA;
         /* Con la etiqueta «Día por día» la cantidad se pide en horas. */
         var enHoras = isHourTag(etiqueta);
         var cant = parseInt(document.getElementById("fVacDias").value, 10);
@@ -1672,7 +1826,7 @@
         fbDb.ref("pendientes/vacaciones").push({
           uid: currentUser.uid, nombre: myProfile.nombre || "", correo: currentUser.email || "",
           dias: enHoras ? 0 : cant, horas: enHoras ? cant : 0, unidad: enHoras ? "horas" : "dias",
-          nota: nota, etiqueta: etiqueta, estado: "pendiente", creadoEn: Date.now()
+          nota: nota, etiqueta: etiqueta, categoria: etiqueta, estado: "pendiente", creadoEn: Date.now()
         }).then(function () {
           document.getElementById("vacForm").reset();
           renderVacTagOptions();
@@ -1796,6 +1950,7 @@
           if (pa !== pb) return pa - pb;
           return (a.nombre || a.correo).localeCompare(b.nombre || b.correo, "es");
         });
+        var prevCatSel = captureVacCategorySelections(wrap);
         wrap.innerHTML = groups.map(function (g) {
           var confD = 0, confH = 0, pendD = 0, pendH = 0;
           g.items.forEach(function (e) {
@@ -1820,11 +1975,13 @@
             var acts = '<div class="acts">' + btns + "</div>";
             return '<div class="row"><div class="body"><div class="t">' + esc(cantLabel(reqDias(v), reqHoras(v))) + "</div>" +
               '<div class="meta">' + (v.creadoEn ? esc(fmtFecha(v.creadoEn)) : "") + (v.nota ? " · " + esc(v.nota) : "") + "</div>" +
-              '<div class="chips">' + tagChipHTML(v.etiqueta) + estadoChip(v) + "</div></div>" + acts + "</div>";
+              '<div class="chips">' + tagChipHTML(recordCategory(v)) + estadoChip(v) + "</div>" +
+              vacCategorySelectHTML(v, e.id) + "</div>" + acts + "</div>";
           }).join("");
           return '<div class="admin-month-head"><h3>' + esc(g.nombre || g.correo || "Usuario") + "</h3><span>" + meta.join(" · ") + "</span></div>" +
             '<div class="admin-list">' + rows + "</div>";
         }).join("");
+        restoreVacCategorySelections(wrap, prevCatSel);
       }
       /* Acciones del admin sobre una solicitud de días: aprobar,
          rechazar o BORRAR el registro por completo (para limpiar
@@ -1852,9 +2009,36 @@
           return;
         }
         var aprobado = act === "approve";
-        fbDb.ref("pendientes/vacaciones/" + vid).update({
-          estado: aprobado ? "aprobado" : "rechazado", revisadoEn: Date.now(), revisadoPor: currentUser.email || ""
-        }).then(function () { toast(aprobado ? "Solicitud de vacaciones aprobada" : "Solicitud de vacaciones rechazada"); });
+        var row = btn.closest(".row");
+        var catSel = row ? row.querySelector("select[data-vcat]") : null;
+        var categoria = catSel ? catSel.value : recordCategory(vacCache[vid]);
+        /* Al otorgar los días la categoría es obligatoria si ya
+           existen etiquetas; sin lista, queda «Sin categoría». */
+        if (aprobado && etiquetaList().length && !categoria) {
+          toast("Elige una categoría antes de aprobar estos días");
+          if (catSel) catSel.focus();
+          return;
+        }
+        if (!categoria) categoria = SIN_CATEGORIA;
+        var rec = vacCache[vid] || {};
+        var update = {
+          estado: aprobado ? "aprobado" : "rechazado", categoria: categoria, etiqueta: categoria,
+          revisadoEn: Date.now(), revisadoPor: currentUser.email || ""
+        };
+        /* Si el admin cambia la categoría entre «Día por día» y una
+           de días, la cantidad se convierte (8 h = 1 día) para que
+           dentro de la nueva categoría quede en su unidad. */
+        if (aprobado && isHourTag(categoria) && reqDias(rec)) {
+          update.horas = reqHoras(rec) + reqDias(rec) * 8;
+          update.dias = 0;
+          update.unidad = "horas";
+        } else if (aprobado && !isHourTag(categoria) && reqHoras(rec)) {
+          update.dias = reqDias(rec) + reqHoras(rec) / 8;
+          update.horas = 0;
+          update.unidad = "dias";
+        }
+        fbDb.ref("pendientes/vacaciones/" + vid).update(update)
+          .then(function () { toast(aprobado ? "Solicitud de vacaciones aprobada" : "Solicitud de vacaciones rechazada"); });
       }
       /* Borrar un oficio completo (registro de días usados): sale del
          historial y del perfil de todos los usuarios del oficio, y
@@ -1902,10 +2086,10 @@
         renderCanjesAdmin();
       }
 
-      /* ---------- Etiquetas de días (las crean los administradores) ----------
-         pendientes/etiquetas/<id> → { nombre, color, creadoEn } — cada etiqueta con su color propio
-         Al pedir días, el usuario elige una etiqueta de esta lista y
-         la solicitud guarda el nombre elegido en su campo «etiqueta». */
+      /* ---------- Etiquetas / categorías de días ----------
+         pendientes/etiquetas/<id> → { nombre, color, creadoEn } — cada categoría con su color propio.
+         Es la única lista de categorías: se usa al registrar días y
+         al canjearlos por oficio. */
       function etiquetaList() {
         return Object.keys(etiquetasCache).map(function (k) {
           var t = etiquetasCache[k] || {};
@@ -1927,10 +2111,16 @@
           }).join("");
         }
         renderVacTagOptions();
+        renderCanjeCategoriaOptions();
+        /* Si cambia la lista o un color, se refrescan los selectores
+           y los desgloses por categoría que ya están en pantalla. */
+        renderVac();
+        renderPerfil();
+        if (isAdminUser()) { renderVacAdmin(); renderCanjeForm(); renderCanjesAdmin(); }
       }
-      /* El selector de etiqueta del formulario de Vacaciones se llena
-         con la lista que crean los administradores; sin etiquetas no
-         se puede enviar la solicitud. */
+      /* El selector de categoría del formulario de registro se llena
+         con la lista que crean los administradores. Si la lista está
+         vacía, queda «Sin categoría» y el registro no se bloquea. */
       function renderVacTagOptions() {
         var sel = document.getElementById("fVacEtiqueta");
         if (!sel) return;
@@ -1938,17 +2128,15 @@
         var list = etiquetaList();
         var hint = document.getElementById("vacTagHint");
         if (!list.length) {
-          sel.innerHTML = '<option value="">Sin etiquetas disponibles</option>';
+          sel.innerHTML = '<option value="' + SIN_CATEGORIA + '" selected>Sin categoría (todavía no hay etiquetas)</option>';
           sel.disabled = true;
-          if (hint) hint.textContent = "Todavía no hay etiquetas: un administrador debe crear la lista antes de que puedas enviar tu solicitud.";
+          if (hint) hint.textContent = "Todavía no hay categorías: puedes enviar el registro y quedará como «Sin categoría».";
+          updateVacUnidad();
           return;
         }
         sel.disabled = false;
-        sel.innerHTML = '<option value="">Elige una etiqueta…</option>' + list.map(function (t) {
-          return '<option value="' + esc(t.nombre) + '">' + esc(t.nombre) + "</option>";
-        }).join("");
-        if (prev && list.some(function (t) { return t.nombre === prev; })) sel.value = prev;
-        if (hint) hint.textContent = "Elige la etiqueta de tu solicitud; la lista la crean los administradores.";
+        sel.innerHTML = categoryOptionsHTML(prev);
+        if (hint) hint.textContent = "Elige la categoría a la que corresponden estos días; la lista la crean los administradores.";
         updateVacUnidad();
       }
       /* Si la etiqueta elegida es «Día por día», la cantidad del
@@ -1962,7 +2150,7 @@
         /* El selector se tiñe con el color propio de la etiqueta elegida. */
         sel.style.borderColor = sel.value ? tagColor(sel.value) : "";
         sel.style.boxShadow = sel.value ? "inset 0 0 0 1px " + tagColor(sel.value) : "";
-        lbl.textContent = enHoras ? "¿Cuántas horas tienes? (la etiqueta «Día por día» se pide en horas; cada 8 horas = 1 día)" : "¿Cuántos días de vacaciones tienes?";
+        lbl.textContent = enHoras ? "¿Cuántas horas tienes? (la categoría «Día por día» se pide en horas; cada 8 horas = 1 día)" : "¿Cuántos días de vacaciones tienes?";
         inp.max = enHoras ? "2920" : "365";
         inp.placeholder = enHoras ? "Ej. 16" : "Ej. 12";
       }
@@ -2030,14 +2218,85 @@
       });
 
       /* ---------- Canje de días por oficio (lo registran los admins) ----------
-         Un oficio puede traer a varios usuarios a la vez: el admin
-         selecciona a cada uno y cuántos días (y horas «día por día»)
-         usará; el registro queda en el perfil de cada usuario como
-         movimiento y descuenta de su saldo. El adjunto (foto o
-         documento, máx. 2 MB) se guarda en el mismo registro como
-         datos base64 para poder verlo y descargarlo desde el perfil. */
+         Primero se elige la categoría de la que se canjean los días
+         (la misma lista de etiquetas). Un oficio puede traer a varios
+         usuarios a la vez: el admin selecciona a cada uno y cuántos
+         días usará de esa categoría (u horas, si es «Día por día»);
+         el registro queda en el perfil de cada usuario como
+         movimiento y descuenta del saldo de esa categoría. El
+         adjunto (foto o documento, máx. 2 MB) se guarda en el mismo
+         registro como datos base64 para poder verlo y descargarlo
+         desde el perfil. */
       var canjeBusy = false;
       var canjeResetNext = false;
+      /* Categorías que se pueden canjear: las de la lista actual y,
+         además, cualquier categoría con movimientos en los saldos
+         (por ejemplo «Sin categoría» de registros viejos o una
+         etiqueta que luego se borró), para que esos días no queden
+         imposibles de descontar. */
+      function canjeCategoryOptions() {
+        var known = [];
+        var seen = {};
+        etiquetaList().forEach(function (t) {
+          var key = categoryKey(t.nombre);
+          if (!seen[key]) { seen[key] = true; known.push({ nombre: t.nombre, enLista: true }); }
+        });
+        Object.keys(usersCache).forEach(function (uid) {
+          var p = usersCache[uid];
+          if (!p || p.estado !== "aprobado") return;
+          categoryBalancesList(userBalances(uid)).forEach(function (c) {
+            var key = categoryKey(c.nombre);
+            if (!seen[key]) { seen[key] = true; known.push({ nombre: c.nombre, enLista: false }); }
+          });
+        });
+        known.sort(function (a, b) {
+          var as = categoryKey(a.nombre) === "__sin_categoria__" ? 1 : 0;
+          var bs = categoryKey(b.nombre) === "__sin_categoria__" ? 1 : 0;
+          if (as !== bs) return as - bs;
+          if (a.enLista !== b.enLista) return a.enLista ? -1 : 1;
+          return a.nombre.localeCompare(b.nombre, "es");
+        });
+        return known;
+      }
+      function renderCanjeCategoriaOptions() {
+        var sel = document.getElementById("fCanjeCategoria");
+        if (!sel) return "";
+        var prev = sel.value;
+        var list = etiquetaList();
+        var known = canjeCategoryOptions();
+        var hint = document.getElementById("canjeCatHint");
+        if (!known.length) {
+          sel.innerHTML = '<option value="' + SIN_CATEGORIA + '" selected>' + SIN_CATEGORIA + "</option>";
+          sel.disabled = true;
+          sel.value = SIN_CATEGORIA;
+          if (hint) hint.textContent = "Todavía no hay categorías: el canje quedará como «Sin categoría».";
+        } else {
+          /* Sin etiquetas actuales también se puede canjear como
+             «Sin categoría»; con etiquetas, esa opción solo aparece
+             si ya hay saldo viejo en esa categoría. */
+          if (!list.length && !known.some(function (c) { return categoryKey(c.nombre) === "__sin_categoria__"; })) {
+            known.push({ nombre: SIN_CATEGORIA, enLista: false });
+          }
+          var prevKnown = known.some(function (c) { return categoryKey(c.nombre) === categoryKey(prev); });
+          sel.disabled = false;
+          sel.innerHTML = (prevKnown ? "" : '<option value="">Elige una categoría…</option>') + known.map(function (c) {
+            var label = c.nombre + (!c.enLista && categoryKey(c.nombre) !== "__sin_categoria__" ? " (ya no está en la lista)" : "");
+            return '<option value="' + esc(c.nombre) + '"' + (prevKnown && categoryKey(c.nombre) === categoryKey(prev) ? " selected" : "") + ">" + esc(label) + "</option>";
+          }).join("");
+          if (hint) hint.textContent = "Elige la categoría de la que se descontarán los días de este oficio.";
+        }
+        sel.style.borderColor = sel.value ? tagColor(sel.value) : "";
+        sel.style.boxShadow = sel.value ? "inset 0 0 0 1px " + tagColor(sel.value) : "";
+        return sel.value || "";
+      }
+      function selectedCanjeCategory() {
+        var sel = document.getElementById("fCanjeCategoria");
+        var value = sel ? sel.value : "";
+        if (value) return value;
+        /* Solo se asume «Sin categoría» cuando no hay ninguna
+           categoría actual ni histórica que elegir. */
+        return canjeCategoryOptions().length ? "" : SIN_CATEGORIA;
+      }
       function renderCanjeForm() {
         var wrap = document.getElementById("canjeUsers");
         if (!wrap) return;
@@ -2050,6 +2309,11 @@
           prev[row.getAttribute("data-cuid")] = { sel: row.classList.contains("sel"), dias: d ? d.value : "", horas: h ? h.value : "" };
         });
         if (canjeResetNext) { prev = {}; canjeResetNext = false; }
+        var categoria = renderCanjeCategoriaOptions();
+        var enHoras = isHourTag(categoria);
+        var esSinCategoria = categoryKey(categoria) === "__sin_categoria__";
+        var mostrarDias = !categoria || esSinCategoria || !enHoras;
+        var mostrarHoras = !categoria || esSinCategoria || enHoras;
         var list = Object.keys(usersCache).map(function (uid) { return { uid: uid, p: usersCache[uid] }; })
           .filter(function (e) { return e.p && typeof e.p === "object" && e.p.estado === "aprobado"; })
           .sort(function (a, b) { return (a.p.nombre || a.p.correo || "").localeCompare(b.p.nombre || b.p.correo || "", "es"); });
@@ -2059,19 +2323,30 @@
           var b = userBalances(e.uid);
           var pv = prev[e.uid] || {};
           var sel = !!pv.sel;
-          var saldo = "Saldo: " + b.diasSaldo + (b.diasSaldo === 1 || b.diasSaldo === -1 ? " día" : " días") + " (" + b.diasConf + " otorgados · " + b.diasUsed + " usados)";
-          if (b.horasConf || b.horasUsed) saldo += " · saldo «día por día»: " + fmtHorasDias(b.horasSaldo);
+          var saldo = "Saldo total: " + fmtCategoryCant(b.diasSaldo, b.horasSaldo) +
+            " (" + fmtCategoryCant(b.diasConf, b.horasConf) + " otorgados · " + fmtCategoryCant(b.diasUsed, b.horasUsed) + " usados)";
+          if (categoria) {
+            var cat = categoryBalance(b, categoria);
+            saldo += " · saldo en «" + categoria + "»: " + fmtCategoryCant(cat.diasSaldo, cat.horasSaldo) +
+              " (" + fmtCategoryCant(cat.diasConf, cat.horasConf) + " otorgados · " + fmtCategoryCant(cat.diasUsed, cat.horasUsed) + " usados)";
+          } else {
+            saldo += " · elige una categoría para ver su saldo";
+          }
           return '<div class="row canje-user' + (sel ? " sel" : "") + '" data-cuid="' + esc(e.uid) + '">' +
             '<div class="body"><div class="t">' + esc(e.p.nombre || "(sin nombre)") + "</div>" +
             '<div class="meta">' + esc(e.p.correo || "") + " · " + esc(saldo) + "</div>" +
-            '<div class="canje-inputs"' + (sel ? "" : " hidden") + ">" +
-              '<div><label for="cj-d-' + esc(e.uid) + '">Días a usar</label><input type="number" id="cj-d-' + esc(e.uid) + '" class="cj-dias" min="0" max="365" step="1" value="' + esc(pv.dias || "0") + '"></div>' +
-              '<div><label for="cj-h-' + esc(e.uid) + '">Horas a usar (día por día · 8 h = 1 día)</label><input type="number" id="cj-h-' + esc(e.uid) + '" class="cj-horas" min="0" max="2920" step="1" value="' + esc(pv.horas || "0") + '"></div>' +
+            '<div class="chips">' + (categoria ? tagChipHTML(categoria) : "") + "</div>" +
+            '<div class="canje-inputs' + (mostrarDias && mostrarHoras ? "" : " single") + '"' + (sel ? "" : " hidden") + ">" +
+              '<div class="cj-dias-wrap"' + (mostrarDias ? "" : " hidden") + '><label for="cj-d-' + esc(e.uid) + '">Días a usar' + (categoria ? " de «" + esc(categoria) + "»" : "") + '</label><input type="number" id="cj-d-' + esc(e.uid) + '" class="cj-dias" min="0" max="365" step="1" value="' + esc(pv.dias || "0") + '"></div>' +
+              '<div class="cj-horas-wrap"' + (mostrarHoras ? "" : " hidden") + '><label for="cj-h-' + esc(e.uid) + '">Horas a usar (día por día · 8 h = 1 día)</label><input type="number" id="cj-h-' + esc(e.uid) + '" class="cj-horas" min="0" max="2920" step="1" value="' + esc(pv.horas || "0") + '"></div>' +
               '<p class="cj-warn" hidden></p>' +
             "</div></div>" +
             '<div class="acts"><button type="button" class="icon-btn' + (sel ? " done-btn" : "") + '" data-csel="1">' + (sel ? "Seleccionado" : "Seleccionar") + "</button></div></div>";
         }).join("");
       }
+      document.getElementById("fCanjeCategoria").addEventListener("change", function () {
+        renderCanjeForm();
+      });
       document.getElementById("canjeUsers").addEventListener("click", function (e) {
         var btn = e.target.closest("button[data-csel]");
         if (!btn) return;
@@ -2088,19 +2363,42 @@
         var row = e.target.closest(".canje-user");
         if (!row) return;
         var b = userBalances(row.getAttribute("data-cuid"));
+        var categoria = selectedCanjeCategory();
+        var cat = categoria ? categoryBalance(b, categoria) : null;
         var d = parseInt(row.querySelector(".cj-dias").value, 10) || 0;
         var h = parseInt(row.querySelector(".cj-horas").value, 10) || 0;
         var warn = row.querySelector(".cj-warn");
         if (!warn) return;
-        if (d > b.diasSaldo || h > b.horasSaldo) {
+        var pasaSaldo;
+        if (cat && isHourTag(categoria)) {
+          pasaSaldo = h > (cat.horasSaldo + cat.diasSaldo * 8);
+        } else if (cat && categoryKey(categoria) !== "__sin_categoria__") {
+          pasaSaldo = d > (cat.diasSaldo + cat.horasSaldo / 8);
+        } else if (cat) {
+          pasaSaldo = d > cat.diasSaldo || h > cat.horasSaldo;
+        } else {
+          pasaSaldo = d > b.diasSaldo || h > b.horasSaldo;
+        }
+        if (pasaSaldo) {
           warn.hidden = false;
-          warn.textContent = "Ojo: pasa de su saldo disponible (" + b.diasSaldo + " días" + ((b.horasConf || b.horasUsed) ? " · día por día: " + fmtHorasDias(b.horasSaldo) : "") + "). El registro se guarda igual y el saldo quedará en negativo.";
+          warn.textContent = categoria
+            ? "Ojo: pasa de su saldo disponible en «" + categoria + "» (" + fmtCategoryCant(cat.diasSaldo, cat.horasSaldo) + "). El registro se guarda igual y el saldo de esa categoría quedará en negativo."
+            : "Ojo: pasa de su saldo disponible (" + fmtCategoryCant(b.diasSaldo, b.horasSaldo) + "). El registro se guarda igual y el saldo quedará en negativo.";
         } else warn.hidden = true;
       });
       document.getElementById("canjeForm").addEventListener("submit", function (e) {
         e.preventDefault();
         if (!isAdminUser() || !fbDb || !fbReady) { toast("Solo un administrador con conexión puede registrar días"); return; }
         if (canjeBusy) return;
+        var categoria = selectedCanjeCategory();
+        if (!categoria) {
+          toast("Elige la categoría de la que se canjean los días");
+          var catSel = document.getElementById("fCanjeCategoria");
+          if (catSel) catSel.focus();
+          return;
+        }
+        var enHoras = isHourTag(categoria);
+        var esSinCategoria = categoryKey(categoria) === "__sin_categoria__";
         var chosen = [];
         Array.prototype.forEach.call(document.querySelectorAll("#canjeUsers .canje-user.sel"), function (row) {
           var uid = row.getAttribute("data-cuid");
@@ -2110,9 +2408,15 @@
           var h = parseInt(row.querySelector(".cj-horas").value, 10) || 0;
           if (d < 0) d = 0;
           if (h < 0) h = 0;
-          if (d > 0 || h > 0) chosen.push({ uid: uid, nombre: p.nombre || "", correo: p.correo || "", dias: d, horas: h });
+          /* La cantidad queda en la unidad de la categoría elegida:
+             «Día por día» descuenta horas; las demás, días. Solo
+             «Sin categoría» conserva ambas cantidades, como los
+             registros viejos. */
+          if (enHoras) d = 0;
+          else if (!esSinCategoria) h = 0;
+          if (d > 0 || h > 0) chosen.push({ uid: uid, nombre: p.nombre || "", correo: p.correo || "", dias: d, horas: h, categoria: categoria, etiqueta: categoria });
         });
-        if (!chosen.length) { toast("Selecciona al menos un usuario y escribe cuántos días (u horas) usará"); return; }
+        if (!chosen.length) { toast("Selecciona al menos un usuario y escribe cuántos días (u horas) usará de la categoría elegida"); return; }
         var nota = document.getElementById("fCanjeNota").value.trim();
         var fileInput = document.getElementById("fCanjeArchivo");
         var file = fileInput && fileInput.files ? fileInput.files[0] : null;
@@ -2127,6 +2431,7 @@
         var finish = function (archivo) {
           fbDb.ref("pendientes/canjes").push({
             creadoEn: Date.now(), porUid: currentUser.uid, porNombre: (myProfile && myProfile.nombre) || currentUser.email || "",
+            categoria: categoria, etiqueta: categoria,
             nota: nota,
             archivoNombre: archivo ? archivo.nombre : null, archivoTipo: archivo ? archivo.tipo : null, archivoDatos: archivo ? archivo.datos : null,
             usuarios: chosen
@@ -2159,10 +2464,13 @@
           var c = e.c;
           var us = Array.isArray(c.usuarios) ? c.usuarios : [];
           var lines = us.map(function (u) {
-            return '<div class="meta">' + esc(u.nombre || u.correo || "Usuario") + " — usó " + esc(cantLabel(Number(u.dias) || 0, Number(u.horas) || 0)) + "</div>";
+            var catUsuario = recordCategory(u, c);
+            return '<div class="meta">' + esc(u.nombre || u.correo || "Usuario") + " — usó " + esc(cantLabel(Number(u.dias) || 0, Number(u.horas) || 0)) +
+              (categoryKey(catUsuario) !== categoryKey(recordCategory(c)) ? " de «" + esc(catUsuario) + "»" : "") + "</div>";
           }).join("");
           return '<div class="row"><div class="body"><div class="t">Oficio · ' + esc(fmtFecha(c.creadoEn)) + "</div>" +
             '<div class="meta">Registrado por ' + esc(c.porNombre || "") + " · " + us.length + (us.length === 1 ? " usuario" : " usuarios") + "</div>" +
+            '<div class="chips">' + tagChipHTML(recordCategory(c)) + "</div>" +
             lines +
             (c.nota ? '<div class="meta">Nota: ' + esc(c.nota) + "</div>" : "") +
             adjuntoHTML(c) + "</div>" +
@@ -2215,11 +2523,14 @@
         var stats = statHTML(b.diasConf, "Días otorgados") + statHTML(b.diasUsed, "Días usados") + statHTML(b.diasSaldo, "Saldo de días", b.diasSaldo < 0);
         if (b.horasConf || b.horasUsed) stats += statHTML(esc(fmtHorasDias(b.horasConf)), "Día por día otorgado") + statHTML(esc(fmtHorasDias(b.horasUsed)), "Día por día usado") + statHTML(esc(fmtHorasDias(b.horasSaldo)), "Saldo día por día", b.horasSaldo < 0);
         if (pendD || pendH) stats += statHTML(esc(cantLabel(pendD, pendH)), "En revisión");
+        var catChips = categoryBalanceChipsHTML(b);
         document.getElementById("perfilHead").innerHTML =
           '<div class="panel"><h2 style="margin-bottom:4px">' + esc(p.nombre || "(sin nombre)") + (isMe ? " (tú)" : "") + "</h2>" +
           '<p style="margin:0 0 10px;color:var(--ink-2)">' + esc(p.correo || "") + "</p>" +
           '<p style="margin:0 0 16px;display:flex;gap:6px;flex-wrap:wrap">' + rolChip(p) + estadoChip(p) + "</p>" +
-          '<div class="stats" style="margin-bottom:0;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' + stats + "</div></div>";
+          '<div class="stats" style="margin-bottom:0;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' + stats + "</div>" +
+          (catChips ? '<div style="margin-top:16px"><strong>Saldo por categoría</strong><div class="cat-breakdown">' + catChips + "</div></div>" : "") +
+          "</div>";
         /* El formulario de petición solo aparece en el perfil propio
            de una cuenta aprobada. */
         var showForm = isMe && isApprovedUser();
@@ -2228,7 +2539,9 @@
         document.getElementById("perfilReqTitle").textContent = isMe ? "Mis solicitudes de días" : "Solicitudes de días";
         document.getElementById("perfilReqCount").textContent = reqs.length ? reqs.length + (reqs.length === 1 ? " solicitud" : " solicitudes") : "";
         document.getElementById("perfilReqEmpty").hidden = reqs.length > 0;
-        document.getElementById("perfilReqList").innerHTML = reqs.map(function (e) {
+        var reqWrap = document.getElementById("perfilReqList");
+        var prevCatSel = captureVacCategorySelections(reqWrap);
+        reqWrap.innerHTML = reqs.map(function (e) {
           var v = e.v;
           var acts = "";
           if (isAdminUser()) {
@@ -2242,19 +2555,21 @@
           }
           return '<div class="row"><div class="body"><div class="t">' + esc(cantLabel(reqDias(v), reqHoras(v))) + "</div>" +
             '<div class="meta">' + esc(fmtFecha(v.creadoEn)) + (v.nota ? " · " + esc(v.nota) : "") + "</div>" +
-            '<div class="chips">' + tagChipHTML(v.etiqueta) + estadoChip(v) + "</div></div>" + acts + "</div>";
+            '<div class="chips">' + tagChipHTML(recordCategory(v)) + estadoChip(v) + "</div>" +
+            (isAdminUser() ? vacCategorySelectHTML(v, e.id) : "") + "</div>" + acts + "</div>";
         }).join("");
+        restoreVacCategorySelections(reqWrap, prevCatSel);
         /* Movimientos: solicitudes y oficios en una sola línea de tiempo */
         var evs = [];
         reqs.forEach(function (e) {
-          evs.push({ ts: e.v.creadoEn || 0, t: "Pidió " + cantLabel(reqDias(e.v), reqHoras(e.v)), meta: "Solicitud de días", chips: tagChipHTML(e.v.etiqueta) + estadoChip(e.v), adj: "", delVac: e.id, delCanje: null });
+          evs.push({ ts: e.v.creadoEn || 0, t: "Pidió " + cantLabel(reqDias(e.v), reqHoras(e.v)), meta: "Solicitud de días", chips: tagChipHTML(recordCategory(e.v)) + estadoChip(e.v), adj: "", delVac: e.id, delCanje: null });
         });
         Object.keys(canjesCache).forEach(function (k) {
           var c = canjesCache[k];
           if (!c || !Array.isArray(c.usuarios)) return;
           c.usuarios.forEach(function (u) {
             if (u && u.uid === uid) {
-              evs.push({ ts: c.creadoEn || 0, t: "Usó " + cantLabel(Number(u.dias) || 0, Number(u.horas) || 0), meta: "Oficio registrado por " + (c.porNombre || "un administrador") + (c.nota ? " · Nota: " + c.nota : ""), chips: '<span class="chip user">Días usados</span>', adj: adjuntoHTML(c), delVac: null, delCanje: k });
+              evs.push({ ts: c.creadoEn || 0, t: "Usó " + cantLabel(Number(u.dias) || 0, Number(u.horas) || 0), meta: "Oficio registrado por " + (c.porNombre || "un administrador") + (c.nota ? " · Nota: " + c.nota : ""), chips: tagChipHTML(recordCategory(u, c)) + '<span class="chip user">Días usados</span>', adj: adjuntoHTML(c), delVac: null, delCanje: k });
             }
           });
         });
